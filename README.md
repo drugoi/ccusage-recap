@@ -10,9 +10,9 @@ Thanks to [@ryoppippi](https://github.com/ryoppippi) for building [ccusage](http
 npx ccusage-recap
 ```
 
-![Six terminal scenes showing an activity calendar, monthly token usage, agent rankings and a final card for The Orchestrator](docs/assets/recap.gif)
+![A scan indicator followed by six terminal scenes, a two-page ranking of seven coding agents and an expanded year-in-review card](docs/assets/recap.gif)
 
-_Accelerated demo with synthetic Claude Code, Codex and Amp logs. Playback takes about 26 seconds for this example._
+_Accelerated demo with synthetic logs from seven agents. The scan is deliberately slowed to show the indicator. Playback takes about 28 seconds at normal speed._
 
 [Quick start](#quick-start) · [CLI options](#cli-options) · [How to read the recap](#how-to-read-the-recap) · [Awards](#personality-and-achievements) · [Troubleshooting](#troubleshooting) · [Contributing](CONTRIBUTING.md)
 
