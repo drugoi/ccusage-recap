@@ -69,7 +69,7 @@ with subprocess.Popen(sys.argv[3:], **tty) as child:
             if data == b"resize":
                 resize(25, 75)
                 child.send_signal(signal.SIGWINCH)
-            elif data in (b"SIGINT", b"SIGTERM", b"SIGHUP"):
+            elif data in (b"SIGINT", b"SIGTERM", b"SIGHUP", b"SIGQUIT"):
                 child.send_signal(getattr(signal, data.decode()))
             else:
                 os.write(master, data)

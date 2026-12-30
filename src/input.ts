@@ -57,7 +57,7 @@ async function localDaily({ year, end }: Period) {
         stdio: ["ignore", "pipe", "ignore"],
       },
     );
-    const signals = ["SIGINT", "SIGTERM", "SIGHUP"] as const;
+    const signals = ["SIGINT", "SIGTERM", "SIGHUP", "SIGQUIT"] as const;
     let interrupted: Interrupted | undefined;
     let stopping = false;
     const stop = () => {
@@ -65,7 +65,9 @@ async function localDaily({ year, end }: Period) {
       stopping = true;
     };
     const cancel = (signal: (typeof signals)[number]) => {
-      interrupted ??= new Interrupted({ SIGINT: 130, SIGTERM: 143, SIGHUP: 129 }[signal]);
+      interrupted ??= new Interrupted(
+        { SIGINT: 130, SIGTERM: 143, SIGHUP: 129, SIGQUIT: 131 }[signal],
+      );
       stop();
     };
     for (const signal of signals) process.on(signal, cancel);

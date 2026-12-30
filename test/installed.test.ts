@@ -456,6 +456,7 @@ ptyTest(
 
 ptyTest.each([
   ["SIGINT", 130],
+  ["SIGQUIT", 131],
   ["SIGTERM", 143],
   ["SIGHUP", 129],
 ] as const)(
@@ -519,4 +520,15 @@ ptyTest("resizing to a narrow terminal stops loading and prints the plain recap"
   expect(after).not.toContain("\x1b");
   expect(after).toContain("Tokens  105");
   expectRestored(output);
+});
+
+ptyTest("redirected stderr keeps a failed scan out of stdout", () => {
+  scanLauncher("setTimeout(() => process.exit(1), 600)");
+  const output = plainTerminal(
+    cwd,
+    env,
+    "stty rows 25 cols 76 && ./node_modules/.bin/ccusage-recap --year 2024 2>scan-error; test $? -eq 1",
+  );
+  expect(output).toBe("");
+  expect(readFileSync(join(cwd, "scan-error"), "utf8")).toMatch(/^ccusage-recap: ccusage failed/);
 });
