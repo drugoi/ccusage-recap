@@ -1,0 +1,96 @@
+{
+  "peakTokens": 100,
+  "top": 2,
+  "max": 100,
+  "first": 1,
+  "multiplier": 20,
+  "peakShare": 0.9523809523809523,
+  "recent": {
+    "from": 1,
+    "to": 2,
+    "share": 1
+  },
+  "timelineDays": 62,
+  "calendarDays": 366,
+  "weekCount": 54,
+  "timeline": [
+    {
+      "date": "2024-02-28",
+      "active": 0,
+      "multi": 0,
+      "leaders": []
+    },
+    {
+      "date": "2024-02-29",
+      "active": 1,
+      "multi": 1,
+      "leaders": [
+        ["codex", 1],
+        ["claude", 1]
+      ]
+    },
+    {
+      "date": "2024-03-01",
+      "active": 2,
+      "multi": 1,
+      "leaders": [
+        ["codex", 2],
+        ["claude", 1]
+      ]
+    },
+    {
+      "date": "2024-03-02",
+      "active": 2,
+      "multi": 1,
+      "leaders": [
+        ["codex", 2],
+        ["claude", 1]
+      ]
+    }
+  ],
+  "calendar": [
+    {
+      "week": 8,
+      "weekday": 2,
+      "monthStart": null,
+      "future": false,
+      "intensity": null,
+      "highlight": false
+    },
+    {
+      "week": 8,
+      "weekday": 3,
+      "monthStart": null,
+      "future": false,
+      "intensity": 0,
+      "highlight": true
+    },
+    {
+      "week": 8,
+      "weekday": 4,
+      "monthStart": 2,
+      "future": false,
+      "intensity": 2,
+      "highlight": true
+    },
+    {
+      "week": 8,
+      "weekday": 5,
+      "monthStart": null,
+      "future": false,
+      "intensity": null,
+      "highlight": false
+    },
+    {
+      "week": 8,
+      "weekday": 6,
+      "monthStart": null,
+      "future": true,
+      "intensity": null,
+      "highlight": false
+    }
+  ],
+  "activeWeeks": {
+    "8": 105
+  }
+}

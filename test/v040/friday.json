@@ -1,0 +1,37 @@
+{
+  "data": [
+    {
+      "date": "2024-03-01",
+      "tokens": 1000000000,
+      "agents": ["codex"]
+    }
+  ],
+  "year": 2024,
+  "end": "2024-12-31",
+  "days": 1,
+  "total": 1000000000,
+  "cacheShare": 0.95,
+  "multi": 0,
+  "ranking": [["codex", 1]],
+  "sums": [0, 0, 1000000000, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  "title": "Year in Code",
+  "personality": {
+    "name": "Year in Code",
+    "evidence": "1 active day   /   1,000,000,000 tokens",
+    "tagline": "Every year starts with one prompt."
+  },
+  "achievements": [
+    {
+      "name": "The Friday Deployer",
+      "evidence": "Fridays led with 1.00B tokens",
+      "tagline": "What could possibly go wrong?"
+    }
+  ],
+  "highlights": ["The Friday Deployer"],
+  "peak": "2024-03-01",
+  "streak": {
+    "days": 1,
+    "start": "2024-03-01",
+    "end": "2024-03-01"
+  }
+}

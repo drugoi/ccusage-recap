@@ -17,6 +17,7 @@ import { tmpdir } from "node:os";
 import { join, dirname, sep } from "node:path";
 import { onTestFinished, test, expect, afterAll, beforeAll } from "vitest";
 import { titleCases } from "./title-cases.js";
+import { compatibilityCases } from "./v040/installed.js";
 
 import { syntheticHome, plainTerminal, interactive, terminalState } from "./terminal.js";
 
@@ -57,6 +58,7 @@ beforeAll(() => {
 afterAll(() => rmSync(cwd, { recursive: true, force: true }));
 analyticsCases(bin, cwd, env.PATH);
 titleCases(bin, cwd, env);
+compatibilityCases(bin, cwd, env);
 test("the installed command matches the 2024 reference recap", () => {
   const run = (...args: string[]) =>
     spawnSync(bin, args, { input: fixture("daily.json"), cwd, env, encoding: "utf8" });

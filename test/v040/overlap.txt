@@ -1,0 +1,24 @@
+2024 / The Token Billionaire / through 2024-12-31
+Tokens  2,100,000,000
+Cache reads  99.0%
+Active days  2
+Longest streak  1 day   /   JAN 01 — JAN 01
+Peak day  MAR 01   /   2.00B
+Top agent  codex on 2 of 2 active days
+Multiple agents  2 days
+MAR reached 20.0× the volume of JAN
+codex  2 days
+amp  1 day
+claude  1 day
+1 day over 1B tokens
+Finally, a billionaire.
+
+Achievements
+The Cache Me Outside  99.0% of tokens were cache reads
+The Cache Lord  99.0% cache reads across 2.10B tokens
+The Context Hoarder  2.08B cached tokens
+The Accelerator  MAR reached 20.0× the volume of JAN
+The Multitasker  Multiple agents on 2 of 2 active days
+The Explorer  3 distinct agents across 2 active days
+The 10x Developer  MAR reached 20.0× the volume of JAN
+The Friday Deployer  Fridays led with 2.00B tokens

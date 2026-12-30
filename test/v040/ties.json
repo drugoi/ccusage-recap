@@ -1,0 +1,49 @@
+{
+  "data": [
+    {
+      "date": "2024-02-28",
+      "tokens": 2,
+      "agents": ["codex"]
+    },
+    {
+      "date": "2024-02-29",
+      "tokens": 8,
+      "agents": ["claude"]
+    },
+    {
+      "date": "2024-03-03",
+      "tokens": 8,
+      "agents": ["codex"]
+    },
+    {
+      "date": "2024-03-04",
+      "tokens": 2,
+      "agents": ["claude"]
+    }
+  ],
+  "year": 2024,
+  "end": "2024-12-31",
+  "days": 4,
+  "total": 20,
+  "cacheShare": null,
+  "multi": 0,
+  "ranking": [
+    ["codex", 2],
+    ["claude", 2]
+  ],
+  "sums": [0, 10, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  "title": "Year in Code",
+  "personality": {
+    "name": "Year in Code",
+    "evidence": "4 active days   /   20 tokens",
+    "tagline": "Every year starts with one prompt."
+  },
+  "achievements": [],
+  "highlights": [],
+  "peak": "2024-02-29",
+  "streak": {
+    "days": 2,
+    "start": "2024-02-28",
+    "end": "2024-02-29"
+  }
+}

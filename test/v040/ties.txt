@@ -1,0 +1,13 @@
+2024 / Year in Code / through 2024-12-31
+Tokens  20
+Cache reads  unavailable
+Active days  4
+Longest streak  2 days   /   FEB 28 — FEB 29
+Peak day  FEB 29   /   8
+Top agent  codex on 2 of 4 active days
+Multiple agents  0 days
+FEB accounted for 50.0% of tokens
+codex  2 days
+claude  2 days
+4 active days   /   20 tokens
+Every year starts with one prompt.

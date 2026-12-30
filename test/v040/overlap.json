@@ -1,0 +1,81 @@
+{
+  "data": [
+    {
+      "date": "2024-01-01",
+      "tokens": 100000000,
+      "agents": ["codex", "amp"]
+    },
+    {
+      "date": "2024-03-01",
+      "tokens": 2000000000,
+      "agents": ["claude", "codex"]
+    }
+  ],
+  "year": 2024,
+  "end": "2024-12-31",
+  "days": 2,
+  "total": 2100000000,
+  "cacheShare": 0.99,
+  "multi": 2,
+  "ranking": [
+    ["codex", 2],
+    ["amp", 1],
+    ["claude", 1]
+  ],
+  "sums": [100000000, 0, 2000000000, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  "title": "The Token Billionaire",
+  "personality": {
+    "name": "The Token Billionaire",
+    "evidence": "1 day over 1B tokens",
+    "tagline": "Finally, a billionaire."
+  },
+  "achievements": [
+    {
+      "name": "The Cache Me Outside",
+      "evidence": "99.0% of tokens were cache reads",
+      "tagline": "How about that?"
+    },
+    {
+      "name": "The Cache Lord",
+      "evidence": "99.0% cache reads across 2.10B tokens",
+      "tagline": "Why think twice?"
+    },
+    {
+      "name": "The Context Hoarder",
+      "evidence": "2.08B cached tokens",
+      "tagline": "Some context is worth keeping."
+    },
+    {
+      "name": "The Accelerator",
+      "evidence": "MAR reached 20.0× the volume of JAN",
+      "tagline": "That escalated quickly."
+    },
+    {
+      "name": "The Multitasker",
+      "evidence": "Multiple agents on 2 of 2 active days",
+      "tagline": "Tabs on tabs on tabs."
+    },
+    {
+      "name": "The Explorer",
+      "evidence": "3 distinct agents across 2 active days",
+      "tagline": "Take the scenic route."
+    },
+    {
+      "name": "The 10x Developer",
+      "evidence": "MAR reached 20.0× the volume of JAN",
+      "tagline": "Ten times the tokens, anyway."
+    },
+    {
+      "name": "The Friday Deployer",
+      "evidence": "Fridays led with 2.00B tokens",
+      "tagline": "What could possibly go wrong?"
+    }
+  ],
+  "highlights": ["The Cache Me Outside", "The Accelerator", "The Multitasker"],
+  "peak": "2024-03-01",
+  "streak": {
+    "days": 1,
+    "start": "2024-01-01",
+    "end": "2024-01-01"
+  }
+}

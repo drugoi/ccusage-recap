@@ -1,0 +1,181 @@
+{
+  "2024-06-29": {
+    "personality": {
+      "name": "The Blitzscaler",
+      "evidence": "5 consecutive monthly doublings",
+      "tagline": "Exponential looks good on you."
+    },
+    "achievements": [
+      {
+        "name": "The Compounder",
+        "evidence": "6 months of rising token volume",
+        "tagline": "Up and to the right."
+      },
+      {
+        "name": "The Accelerator",
+        "evidence": "JUN reached 46.0× the volume of JAN",
+        "tagline": "That escalated quickly."
+      },
+      {
+        "name": "The 10x Developer",
+        "evidence": "JUN reached 46.0× the volume of JAN",
+        "tagline": "Ten times the tokens, anyway."
+      }
+    ],
+    "highlights": [],
+    "recent": {
+      "from": 4,
+      "to": 5,
+      "share": 0.8051948051948052
+    }
+  },
+  "2024-06-30": {
+    "personality": {
+      "name": "The Comeback Kid",
+      "evidence": "Q2 reached 10.0× the volume of Q1",
+      "tagline": "Never count out the sequel."
+    },
+    "achievements": [
+      {
+        "name": "The Blitzscaler",
+        "evidence": "5 consecutive monthly doublings",
+        "tagline": "Exponential looks good on you."
+      },
+      {
+        "name": "The Compounder",
+        "evidence": "6 months of rising token volume",
+        "tagline": "Up and to the right."
+      },
+      {
+        "name": "The Accelerator",
+        "evidence": "JUN reached 46.0× the volume of JAN",
+        "tagline": "That escalated quickly."
+      },
+      {
+        "name": "The 10x Developer",
+        "evidence": "JUN reached 46.0× the volume of JAN",
+        "tagline": "Ten times the tokens, anyway."
+      }
+    ],
+    "highlights": ["The Blitzscaler"],
+    "recent": {
+      "from": 4,
+      "to": 5,
+      "share": 0.8051948051948052
+    }
+  },
+  "2024-07-01": {
+    "personality": {
+      "name": "The Comeback Kid",
+      "evidence": "Q2 reached 10.0× the volume of Q1",
+      "tagline": "Never count out the sequel."
+    },
+    "achievements": [
+      {
+        "name": "The Blitzscaler",
+        "evidence": "5 consecutive monthly doublings",
+        "tagline": "Exponential looks good on you."
+      },
+      {
+        "name": "The Compounder",
+        "evidence": "6 months of rising token volume",
+        "tagline": "Up and to the right."
+      },
+      {
+        "name": "The Accelerator",
+        "evidence": "JUN reached 46.0× the volume of JAN",
+        "tagline": "That escalated quickly."
+      },
+      {
+        "name": "The 10x Developer",
+        "evidence": "JUN reached 46.0× the volume of JAN",
+        "tagline": "Ten times the tokens, anyway."
+      }
+    ],
+    "highlights": ["The Blitzscaler"],
+    "recent": {
+      "from": 5,
+      "to": 6,
+      "share": 0.5974025974025974
+    }
+  },
+  "2024-08-01": {
+    "personality": {
+      "name": "The Plot Twist",
+      "evidence": "Different top agents in H1 and H2",
+      "tagline": "A new lead enters the chat."
+    },
+    "achievements": [],
+    "highlights": [],
+    "recent": {
+      "from": 6,
+      "to": 7,
+      "share": 0.16666666666666666
+    }
+  },
+  "2024-11-30": {
+    "personality": {
+      "name": "The Plot Twist",
+      "evidence": "Different top agents in H1 and H2",
+      "tagline": "A new lead enters the chat."
+    },
+    "achievements": [
+      {
+        "name": "The Accelerator",
+        "evidence": "NOV reached 19.0× the volume of JAN",
+        "tagline": "That escalated quickly."
+      },
+      {
+        "name": "The 10x Developer",
+        "evidence": "NOV reached 19.0× the volume of JAN",
+        "tagline": "Ten times the tokens, anyway."
+      },
+      {
+        "name": "The Friday Deployer",
+        "evidence": "Fridays led with 20 tokens",
+        "tagline": "What could possibly go wrong?"
+      }
+    ],
+    "highlights": ["The Accelerator", "The Friday Deployer"],
+    "recent": {
+      "from": 9,
+      "to": 10,
+      "share": 0.76
+    }
+  },
+  "2024-12-01": {
+    "personality": {
+      "name": "The Plot Twist",
+      "evidence": "Different top agents in H1 and H2",
+      "tagline": "A new lead enters the chat."
+    },
+    "achievements": [
+      {
+        "name": "The Endgame",
+        "evidence": "76.0% of tokens in NOV + DEC",
+        "tagline": "Saved it for the finale."
+      },
+      {
+        "name": "The Accelerator",
+        "evidence": "NOV reached 19.0× the volume of JAN",
+        "tagline": "That escalated quickly."
+      },
+      {
+        "name": "The 10x Developer",
+        "evidence": "NOV reached 19.0× the volume of JAN",
+        "tagline": "Ten times the tokens, anyway."
+      },
+      {
+        "name": "The Friday Deployer",
+        "evidence": "Fridays led with 20 tokens",
+        "tagline": "What could possibly go wrong?"
+      }
+    ],
+    "highlights": ["The Endgame", "The Accelerator", "The Friday Deployer"],
+    "recent": {
+      "from": 10,
+      "to": 11,
+      "share": 0.76
+    }
+  }
+}
