@@ -108,7 +108,7 @@ pnpm test
 npm pack --dry-run
 ```
 
-- Review the package contents. If you add a runtime module, update the expected file list in `test/installed.test.ts`.
+- Review the package contents. The build starts at `src/cli.ts` and follows its imports. The archive test compares the tarball with the clean build, including nested JavaScript modules.
 - Check the [README](README.md) examples if flags, output or award rules changed.
 - Open the pull request against `main`. Link the relevant issue, explain the user-visible change and list the checks you ran. For visual changes, include a screenshot or short recording with synthetic data.
 

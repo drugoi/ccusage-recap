@@ -363,12 +363,14 @@ test("the archive supports nested ESM imports after a clean build", () => {
   mkdirSync(join(project, "src/nested/runtime"), { recursive: true });
   writeFileSync(join(project, "src/cli.ts"), 'import "./nested/runtime/value.js";');
   writeFileSync(join(project, "src/nested/runtime/value.ts"), 'console.log("loaded");');
+  writeFileSync(join(project, "src/nested/demo.ts"), 'console.log("not part of the CLI");');
   mkdirSync(join(project, "dist/nested"), { recursive: true });
   writeFileSync(join(project, "dist/nested/stale.js"), "");
 
   const archive = pack(project, project);
   execFileSync("tar", ["-xzf", archive], { cwd: project });
   expect(existsSync(join(project, "package/dist/nested/stale.js"))).toBe(false);
+  expect(existsSync(join(project, "package/dist/nested/demo.js"))).toBe(false);
   const output = execFileSync(process.env.RECAP_NODE || process.execPath, ["package/dist/cli.js"], {
     cwd: project,
     encoding: "utf8",
