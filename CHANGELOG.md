@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.0
+
+- Show every active coding agent in Your Companions and on the expanded Year in Review card. Longer rankings page automatically during playback.
+- Show a loading indicator during slow interactive scans of local usage logs. Text reports, JSON and stdin imports stay free of progress output.
+
 ## 0.3.0
 
 - Finish the recap with an expanded card that adds the activity calendar, monthly tokens and active days by agent when the window is tall enough. Shorter windows keep the compact summary. Animation still needs 76×25.

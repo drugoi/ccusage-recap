@@ -74,7 +74,7 @@ pnpm exec vitest run test/installed.test.ts -t 'five local sources'
 
 The test packs and installs the CLI in a temporary directory. It sets up an isolated home with synthetic Claude, Codex, Amp, Gemini and Pi logs in UTC. It runs the installed `ccusage-recap --year 2024` unattended in a 76×25 pseudoterminal and compares the result with `--static` and `--json`. No personal logs are needed.
 
-Expect about 26 seconds of playback, plus setup time. Your Year in AI counts up to 195 tokens. Your Rhythm highlights March 3–5. Your Evolution shows March and December tied at 90 tokens each. Your Companions ends with Claude in front. Your Personality explains The Agent Whisperer with five distinct agents across six days.
+Expect about 26 seconds of playback, plus setup time. Your Year in AI counts up to 195 tokens. Your Rhythm highlights March 3–5. Your Evolution shows March and December tied at 90 tokens each. Your Companions shows all five agents with Claude in front. Your Personality explains The Agent Whisperer with five distinct agents across six days.
 
 After exit, the compact Year in Review should still fit on the 76×25 screen with the following figures.
 
@@ -88,7 +88,9 @@ After exit, the compact Year in Review should still fit on the 76×25 screen wit
 | Multiple agents            | 1 day                                                                |
 | Weekly tokens              | Weeks 1, 9, 10 and 49 show ▃, ▄, ▇ and █. All other weeks are blank. |
 
-A separate test, `52-row final card`, checks that the expanded card with the calendar, monthly tokens and top four agents appears only when the window has one row more than the card. At 52 rows the compact summary remains, and at 53 rows the expanded card is fully visible.
+The expanded card tests cover four and six agents with three achievements. The card needs one extra terminal row for the final newline. At 52 rows the four-agent example stays compact and at 53 it expands. For six agents those limits move to 54 and 55 rows. The paging test also covers an agent whose first activity falls on December 31.
+
+The scan tests temporarily replace the ccusage launcher inside the isolated installation. Check that slow scans show progress, the line clears before playback or errors, and signals leave the terminal usable. The offline test still runs the actual pinned dependency.
 
 The five-source test checks for synthetic prompts, paths, project names and costs in the animation, text and JSON. JSON contains personal daily activity and agent names. Review the file before sharing it.
 
