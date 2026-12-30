@@ -10,9 +10,9 @@ Thanks to [@ryoppippi](https://github.com/ryoppippi) for building [ccusage](http
 npx ccusage-recap
 ```
 
-![A scan indicator followed by six terminal scenes, a two-page ranking of seven coding agents and an expanded year-in-review card](docs/assets/recap.gif)
+![A scan indicator followed by six terminal scenes, a two-page ranking of seven coding agents and final cards at 25, 33, 42 and 56 rows](docs/assets/recap.gif)
 
-_Accelerated demo with synthetic logs from seven agents. The scan is deliberately slowed to show the indicator. Playback takes about 28 seconds at normal speed._
+_Accelerated demo using synthetic 2026 logs from seven agents. The scan is slowed to show the indicator. The ending compares four separate runs at different terminal heights. A normal run takes about 28 seconds and leaves one card on screen._
 
 [Quick start](#quick-start) · [CLI options](#cli-options) · [How to read the recap](#how-to-read-the-recap) · [Awards](#personality-and-achievements) · [Troubleshooting](#troubleshooting) · [Contributing](CONTRIBUTING.md)
 
@@ -32,7 +32,20 @@ For animation, open a true-color terminal at least **76 columns × 25 rows**. A 
 
 **Your Companions** shows every agent with recorded activity, including OpenCode, Pi and DeepSeek Harness when present. For more than five agents, the final ranking advances automatically in groups of five. Each additional page adds 1.5 seconds to the recap. Use `--static` to read the full ranking at once.
 
-Let the recap finish to leave a screenshot-ready summary on screen. The final card uses the terminal height at the end of playback. With seven agents and three highlights, it adds the activity calendar at **33 rows**, the full agent ranking at **42 rows** and monthly totals at **56 rows**. Smaller recaps can fit sooner.
+### What fits on the final card?
+
+Resize the terminal before playback ends. The final card uses the height available at that moment. It keeps your title, key figures, weekly chart and highlights or replay command. Pressing **Q** exits early and skips the final card.
+
+For example, with seven agents and three highlights, the first extra section appears at **33 rows**, the ranking at **42 rows** and monthly totals at **56 rows**.
+
+| Terminal height | Extra sections on screen                      |
+| --------------- | --------------------------------------------- |
+| 25–32 rows      | None                                          |
+| 33–41 rows      | Activity calendar                             |
+| 42–55 rows      | Calendar and all seven agents                 |
+| 56+ rows        | Calendar, monthly totals and all seven agents |
+
+Fewer highlights or agents can lower the thresholds. The card always includes the entire ranking when it appears. Use `--static` to see every agent at any height.
 
 Prefer a global install? Run `npm install -g ccusage-recap`, then use `ccusage-recap` without `npx`.
 

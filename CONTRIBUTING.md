@@ -110,11 +110,18 @@ The five-source test checks for synthetic prompts, paths, project names and cost
 
 </details>
 
+## Check the final card
+
+Run `pnpm exec vitest run test/scenes.test.ts -t "growing the terminal"` for the seven-agent case and `pnpm exec vitest run test/installed.test.ts -t "paused summary|expanded card"` for installed terminal checks. Leave one row for the trailing newline. For a recap with three highlights and seven agents, compare 76 columns at 25, 32, 33, 41, 42, 55 and 56 rows against the [README example](README.md#what-fits-on-the-final-card). Check the last agent and footer with scrollback disabled.
+
+For demo updates, record separate runs from an installed tarball with isolated synthetic logs. Label any edited timing or comparisons and check every frame for private content. See the [glossary](GLOSSARY.md) and [scan lifecycle decision](docs/adr/0001-cross-platform-scan-lifecycle.md).
+
 ## Before opening a pull request
 
 ```sh
 pnpm typecheck
 pnpm lint
+pnpm docs:awards:check
 pnpm format:check
 pnpm exec oxfmt --check CONTRIBUTING.md
 pnpm build

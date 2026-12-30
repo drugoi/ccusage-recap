@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0
+
+- Keep more of your recap on screen. As the terminal gets taller, the final card adds the calendar, the complete agent ranking and monthly totals. Resize before playback ends to change what fits.
+- Keep agent colors and bar scales stable across pages in Your Companions. Pausing, jumping between scenes and resuming now follow the same schedule.
+- Cancel local scans during startup and clean up the scanner and progress line on interruption.
+- Generate the award reference from the catalog. Award priorities, thresholds, JSON and static reports stay compatible with v0.4.0.
+
 ## 0.4.0
 
 - Show every active coding agent in Your Companions and on the expanded Year in Review card. Longer rankings page automatically during playback.
