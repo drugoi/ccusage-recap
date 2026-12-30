@@ -1,5 +1,10 @@
 import type { Rule } from "./rule.js";
 
+const tenfoldGrowth = {
+  matches: ({ multiplier }) => (multiplier ?? 0) >= 10,
+  evidence: ({ ratio }) => ratio,
+} satisfies Pick<Rule, "matches" | "evidence">;
+
 export const growth = {
   "hockey-stick": {
     name: "The Hockey Stick",
@@ -44,8 +49,7 @@ export const growth = {
     category: "growth",
     personality: true,
     description: "A later peak month reaches 10× the first active month",
-    matches: ({ multiplier }) => (multiplier ?? 0) >= 10,
-    evidence: ({ ratio }) => ratio,
+    ...tenfoldGrowth,
     tagline: "That escalated quickly.",
   },
   "10x-developer": {
@@ -53,8 +57,7 @@ export const growth = {
     category: "growth",
     personality: false,
     description: "Uses the Accelerator threshold",
-    matches: ({ multiplier }) => (multiplier ?? 0) >= 10,
-    evidence: ({ ratio }) => ratio,
+    ...tenfoldGrowth,
     tagline: "Ten times the tokens, anyway.",
   },
 } as const satisfies Record<string, Rule>;

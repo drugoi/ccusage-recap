@@ -42,7 +42,7 @@ test("the winner excludes only its category from highlights, while achievements 
   expect(json.highlights).toEqual(["The Solo Founder"]);
 });
 
-test("every rule can be earned with evidence and fits the card when highlighted", () => {
+test("every rule can be earned and its evidence fits a 76-column highlight row", () => {
   const examples = [
     history(366),
     history(200).map((day) => ({
@@ -71,10 +71,9 @@ test("every rule can be earned with evidence and fits the card when highlighted"
       earned.add(award.name);
       expect(award.evidence.trim()).not.toBe("");
       expect(award.evidence).not.toMatch(/NaN|undefined|Infinity/);
-      if (json.highlights.includes(award.name)) {
-        // The card leaves three columns on either side and a space between fields.
-        expect(award.name.length + award.evidence.length, award.name).toBeLessThan(70);
-      }
+
+      // The card leaves three columns on either side and a space between fields.
+      expect(award.name.length + award.evidence.length, award.name).toBeLessThan(70);
     }
   }
   expect(priority.map((id) => rules[id].name).filter((name) => !earned.has(name))).toEqual([]);
