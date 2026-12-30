@@ -26,9 +26,9 @@ npx ccusage-recap
 npx ccusage-recap --year 2025
 ```
 
-For animation, open a true-color terminal at least **76 columns × 25 rows**. A spinner appears if scanning local logs takes a moment. Press **Space** to pause or resume playback, **← / →** to change scenes, or **Q** to quit.
+For animation, open a true-color terminal at least **76 columns × 25 rows**. A spinner appears after 300 ms if the local scan is still running and stderr is attached to a terminal. Press **Space** to pause or resume playback, **← / →** to change scenes, or **Q** to quit.
 
-**Your Companions** shows every agent with recorded activity, including OpenCode, Pi and DeepSeek Harness when present. Longer rankings advance through pages automatically. Use `--static` to read the full ranking at once.
+**Your Companions** shows every agent with recorded activity, including OpenCode, Pi and DeepSeek Harness when present. For more than five agents, the final ranking advances automatically in groups of five. Each additional page adds 1.5 seconds to the recap. Use `--static` to read the full ranking at once.
 
 Let the recap finish to leave a screenshot-ready summary on screen. If the calendar, monthly totals and full agent list fit, the final card expands automatically. With three achievements, four agents need **53 rows** and seven agents need **56 rows**. Smaller windows keep the compact summary.
 

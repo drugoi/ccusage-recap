@@ -468,15 +468,10 @@ ptyTest.each([
       const native = spawn(process.execPath, ["-e", "setTimeout(() => {}, 3000)"], {stdio:"inherit"});
       writeFileSync("scan-pids", process.pid + "," + native.pid);
     `);
-    const output = await interactive(
-      cwd,
-      env,
-      bin,
-      [["Scanning local usage", signal]],
-      25,
-      2000,
-      status,
-    );
+    const output = await interactive(cwd, env, bin, [["Scanning local usage", signal]], {
+      timeout: 2000,
+      expectedStatus: status,
+    });
     expect(output).toContain("\r\x1b[2Kshell-ok");
     expect(output).not.toContain("ccusage failed");
     expectRestored(output);
@@ -507,7 +502,7 @@ ptyTest.each([
       process.exitCode = ${status};
     }, 550);
   `);
-  const output = await interactive(cwd, env, bin, [], 25, 6000, status);
+  const output = await interactive(cwd, env, bin, [], { timeout: 6000, expectedStatus: status });
   expect(output).toContain("Scanning local usage logs…\r\x1b[2K" + message);
   expect(output).not.toContain(privateMarker);
   expectRestored(output);

@@ -88,9 +88,11 @@ export function interactive(
   env: NodeJS.ProcessEnv,
   bin: string,
   steps: [visible: string, input: string, delaySeconds?: number][],
-  rows = 25,
-  timeout = steps.length !== 1 ? 45000 : 6000,
-  expectedStatus = 0,
+  {
+    rows = 25,
+    timeout = steps.length !== 1 ? 45000 : 6000,
+    expectedStatus = 0,
+  }: { rows?: number; timeout?: number; expectedStatus?: number } = {},
 ) {
   return new Promise<string>((resolve, reject) => {
     const child = spawn(

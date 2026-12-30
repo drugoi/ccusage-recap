@@ -26,6 +26,20 @@ function writeAmp(dir: string, timestamp: string) {
     usageLedger: { events: [{ id: "1", timestamp, model, tokens: { input: 10, output: 0 } }] },
   });
 }
+function writeGemini(dir: string, timestamp: string) {
+  write(join(dir, `tmp/project/chats/session-${timestamp.slice(0, 10)}T12-00-aaaa1111.json`), {
+    sessionId: "session",
+    messages: [
+      {
+        id: "1",
+        type: "gemini",
+        model: "gemini-2.5-pro",
+        timestamp,
+        tokens: { input: 10, output: 0, total: 10 },
+      },
+    ],
+  });
+}
 function writePi(dir: string, timestamp: string) {
   write(
     join(dir, "sessions/project/test.jsonl"),
@@ -241,7 +255,7 @@ export function analyticsCases(bin: string, cwd: string, path: string) {
             ["YOUR YEAR IN AI", "\x1b[C".repeat(4)],
             ["YEAR IN REVIEW", "q"],
           ],
-          60,
+          { rows: 60 },
         ),
       );
       const personality = output.slice(
@@ -287,18 +301,7 @@ export function analyticsCases(bin: string, cwd: string, path: string) {
         },
       },
     );
-    write(join(home.GEMINI_DATA_DIR, "tmp/project/chats/session-2024-12-02T12-00-aaaa1111.json"), {
-      sessionId: "session",
-      messages: [
-        {
-          id: "1",
-          type: "gemini",
-          model: "gemini-2.5-pro",
-          timestamp,
-          tokens: { input: 10, output: 0, total: 10 },
-        },
-      ],
-    });
+    writeGemini(home.GEMINI_DATA_DIR, timestamp);
     writeAmp(home.AMP_DATA_DIR, timestamp);
     if (count === 6) {
       writePi(home.PI_AGENT_DIR, "2024-12-31T12:00:00Z");
@@ -365,8 +368,7 @@ export function analyticsCases(bin: string, cwd: string, path: string) {
             home,
             bin,
             [["YOUR YEAR IN AI", "\x1b[C".repeat(5)]],
-            rows,
-            20000,
+            { rows, timeout: 20000 },
           );
           const [playback] = stdout.split("shell-ok");
           if (!playback) throw Error("Missing playback");
@@ -435,18 +437,7 @@ export function analyticsCases(bin: string, cwd: string, path: string) {
         { ...claude(timestamp, 60, 35), cwd: "/PRIVATE-PATH-731", costUSD: 8743.21 },
       );
       writePi(env.PI_AGENT_DIR, timestamp);
-      write(join(env.GEMINI_DATA_DIR, "tmp/project/chats/session-2024-12-02T12-00-aaaa1111.json"), {
-        sessionId: "session",
-        messages: [
-          {
-            id: "1",
-            type: "gemini",
-            model: "gemini-2.5-pro",
-            timestamp,
-            tokens: { input: 10, output: 0, total: 10 },
-          },
-        ],
-      });
+      writeGemini(env.GEMINI_DATA_DIR, timestamp);
       writeAmp(env.AMP_DATA_DIR, timestamp);
       const run = (option: string) => {
         const result = spawnSync(bin, [...year, option], { cwd, env, encoding: "utf8" });
