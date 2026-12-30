@@ -1,5 +1,7 @@
 # ccusage-recap
 
+[![Snyk security](https://snyk.io/package/npm/ccusage-recap/badge.svg)](https://snyk.io/package/npm/ccusage-recap)
+
 **Your year with AI coding agents, in the terminal.** Replay your activity day by day, see which agents you used most, and get a final card you can screenshot.
 
 Thanks to [@ryoppippi](https://github.com/ryoppippi) for building [ccusage](https://github.com/ccusage/ccusage), which powers this recap.
