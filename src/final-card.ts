@@ -1,17 +1,28 @@
 import type { ActiveReport } from "./report.js";
 import { canvas, viewport, type Frame, type Screen } from "./frame.js";
 import { agentsChart, calendarChart, monthsChart } from "./charts.js";
-import { captions } from "./format.js";
+import { captions, dayCount } from "./format.js";
 
 const nameplate = ({ json: { year, title } }: ActiveReport) =>
   year + "    /    " + title.toUpperCase();
 const command = ({ json }: ActiveReport) => "$ npx ccusage-recap --year " + json.year;
 
-function factRows({ put }: Screen, report: ActiveReport, t: number, y: number) {
-  captions(report).facts.forEach(([key, v], i) => {
+function factRows(
+  { put }: Screen,
+  report: ActiveReport,
+  t: number,
+  y: number,
+  facts = captions(report).facts,
+) {
+  const [lead] = report.json.ranking;
+  facts.forEach(([key, v], i) => {
     if (t > 0.1 * i) {
       put(5, y + i, key, "muted");
-      put(71 - v.slice(0, 49).length, y + i, v.slice(0, 49), i === 3 ? "orange" : "text");
+      const value =
+        lead && key === "Top agent" && v.length > 65 - key.length
+          ? lead[0] + " " + lead[1] + "/" + dayCount(report.json.days)
+          : v;
+      put(71 - value.length, y + i, value, i === 3 ? "orange" : "text");
     }
   });
 }
@@ -58,9 +69,10 @@ export function finalCard(report: ActiveReport, rows: number): Frame {
   const { width } = viewport;
   const header = 3,
     footer = 2;
+  const { facts: values } = captions(report);
   const facts: Section = {
-    height: captions(report).facts.length,
-    draw: (s, y) => factRows(s, report, Infinity, y),
+    height: values.length,
+    draw: (s, y) => factRows(s, report, Infinity, y, values),
   };
   const weekly: Section = { height: 2, draw: (s, y) => weeklyTokens(s, report, y) };
   const closing: Section = {

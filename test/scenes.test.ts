@@ -1,3 +1,4 @@
+import { frameText } from "./frame-text.js";
 import { playback } from "../src/playback.js";
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
@@ -261,7 +262,7 @@ test("growing the terminal keeps complete sections in the final card", () => {
     const frame = finalCard(sample, rows);
     expect(frame.length).toBeLessThan(rows);
     expect(frame.every((row) => row.length === 76)).toBe(true);
-    const text = frame.map((row) => row.map((cell) => cell[1]).join("")).join("\n");
+    const text = frameText(frame);
     expect(text.includes("DAYS WITH RECORDED ACTIVITY")).toBe(rows >= 33);
     expect(text.includes("ACTIVE DAYS BY AGENT")).toBe(rows >= 42);
     expect(text.includes("agent6")).toBe(rows >= 42);
@@ -269,4 +270,10 @@ test("growing the terminal keeps complete sections in the final card", () => {
     for (const name of sample.json.highlights) expect(text).toContain(name);
     expect(text).toContain("LOCAL LOGS THROUGH 2024-12-31");
   }
+});
+
+test("the final card retains both active day counts for a 40-character agent", () => {
+  const name = "a".repeat(40);
+  const sample = report([{ date: "2024-01-01", tokens: 1, agents: [name], cache: null }], period);
+  expect(cardLines(sample, 25).join("\n")).toContain(name + " 1/1 day");
 });

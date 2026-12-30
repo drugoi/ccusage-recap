@@ -1,13 +1,12 @@
+import { frameText as text } from "./frame-text.js";
 import { playback } from "../src/playback.js";
 import { expect, test } from "vitest";
-import { viewport, type Frame } from "../src/frame.js";
+import { viewport } from "../src/frame.js";
 import { report } from "../src/report.js";
 import { scenes } from "../src/scenes.js";
 
 const companions = scenes.find((s) => s.id === "companions");
 if (!companions) throw Error("Missing Your Companions");
-const text = (frame: Frame) =>
-  frame.map((row) => row.map(([, glyph]) => glyph).join("")).join("\n");
 const longest = "a".repeat(40);
 function recap(count: number) {
   const end = "2024-01-03";

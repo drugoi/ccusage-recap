@@ -30,15 +30,15 @@ Run `pnpm build` after editing TypeScript. It recreates `dist/` from scratch. To
 
 ## Where to make a change
 
-| Area                                                      | Files                                                                                         |
-| --------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| Flags, local ccusage invocation and daily JSON validation | `src/cli.ts`, `src/input.ts`                                                                  |
-| Calendar, streaks, token totals and agent ranking         | `src/report.ts`                                                                               |
-| Title priority, evidence and achievements                 | `src/awards.ts`, `test/title-cases.ts`, [award rules](README.md#personality-and-achievements) |
-| Text output, labels and layout                            | `src/format.ts`, `src/frame.ts`                                                               |
-| Scene rendering and visual expectations                   | `src/scenes.ts`, `src/charts.ts`, `test/scenes.test.ts`, `test/golden/`                       |
-| Timing, controls and terminal cleanup                     | `src/playback.ts`, `src/terminal.ts`                                                          |
-| Published files and end-to-end CLI behavior               | `test/installed.test.ts`                                                                      |
+| Area                                                      | Files                                                                                                             |
+| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Flags, local ccusage invocation and daily JSON validation | `src/cli.ts`, `src/input.ts`, `src/scan/`                                                                         |
+| Calendar, streaks, token totals and agent ranking         | `src/activity/`, `src/report.ts`                                                                                  |
+| Title priority, evidence and achievements                 | `src/awards.ts`, `test/title-cases.ts`, [award rules](README.md#personality-and-achievements)                     |
+| Text output, labels and layout                            | `src/format.ts`, `src/frame.ts`                                                                                   |
+| Scene rendering and visual expectations                   | `src/scenes.ts`, `src/companions.ts`, `src/final-card.ts`, `src/charts.ts`, `test/scenes.test.ts`, `test/golden/` |
+| Timing, controls and terminal cleanup                     | `src/playback.ts`, `src/terminal.ts`                                                                              |
+| Published files and end-to-end CLI behavior               | `test/installed.test.ts`                                                                                          |
 
 ## Test a change
 
@@ -88,7 +88,7 @@ After exit, the compact Year in Review should still fit on the 76×25 screen wit
 | Multiple agents            | 1 day                                                                |
 | Weekly tokens              | Weeks 1, 9, 10 and 49 show ▃, ▄, ▇ and █. All other weeks are blank. |
 
-The expanded card tests cover four and six agents with three achievements. The card needs one extra terminal row for the final newline. At 52 rows the four-agent example stays compact and at 53 it expands. For six agents those limits move to 54 and 55 rows. The paging test also covers an agent whose first activity falls on December 31.
+The expanded card tests cover four and six agents with three achievements. The card needs one extra terminal row for the final newline. At 52 rows the four-agent example shows the calendar and full ranking. At 53 it adds monthly totals. For six agents those limits move to 54 and 55 rows. The paging test also covers an agent whose first activity falls on December 31.
 
 The scan tests temporarily replace the ccusage launcher inside the isolated installation. Check that slow scans show progress, the line clears before playback or errors, and signals leave the terminal usable. The offline test still runs the actual pinned dependency.
 

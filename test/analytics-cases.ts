@@ -274,7 +274,7 @@ export function analyticsCases(bin: string, cwd: string, path: string) {
     "a paused summary finishes at the resized height without leftover controls",
     async () => {
       await Promise.all(
-        [25, 30, 33].map(async (rows) => {
+        [25, 29, 30, 32, 33].map(async (rows) => {
           const home = syntheticHome({ TZ: "UTC", TERM: "xterm-256color", PATH: path }, cwd);
           const output = await interactive(
             cwd,

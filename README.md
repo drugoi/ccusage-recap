@@ -32,7 +32,7 @@ For animation, open a true-color terminal at least **76 columns × 25 rows**. A 
 
 **Your Companions** shows every agent with recorded activity, including OpenCode, Pi and DeepSeek Harness when present. For more than five agents, the final ranking advances automatically in groups of five. Each additional page adds 1.5 seconds to the recap. Use `--static` to read the full ranking at once.
 
-Let the recap finish to leave a screenshot-ready summary on screen. If the calendar, monthly totals and full agent list fit, the final card expands automatically. With three achievements, four agents need **53 rows** and seven agents need **56 rows**. Smaller windows keep the compact summary.
+Let the recap finish to leave a screenshot-ready summary on screen. The final card uses the terminal height at the end of playback. With seven agents and three highlights, it adds the activity calendar at **33 rows**, the full agent ranking at **42 rows** and monthly totals at **56 rows**. Smaller recaps can fit sooner.
 
 Prefer a global install? Run `npm install -g ccusage-recap`, then use `ccusage-recap` without `npx`.
 
