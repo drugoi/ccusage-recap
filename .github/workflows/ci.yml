@@ -7,35 +7,60 @@ on:
 permissions:
   contents: read
 jobs:
-  verify:
+  scope:
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        runtime: [20, 26]
+    outputs:
+      docs_only: ${{ steps.diff.outputs.docs_only }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
-        with:
-          node-version: ${{ matrix.runtime }}
-      - name: Remember the runtime for the installed command
-        run: echo "RECAP_NODE=$(command -v node)" >> "$GITHUB_ENV"
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
-        with:
-          node-version: 26
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm typecheck
-      - run: pnpm lint
-      - run: pnpm format:check
-      - run: pnpm build
-      - name: Enable network tracing for the offline CLI test
+          fetch-depth: 2
+      - name: Check the full PR or push for documentation-only changes
+        id: diff
+        if: github.event_name == 'pull_request' || github.event_name == 'push'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
-          command -v strace || sudo apt-get install -y strace
-          echo "RECAP_STRACE=$(command -v strace)" >> "$GITHUB_ENV"
-      - run: pnpm test
+          # A PR checkout is the merge commit. Compare to its base, not the last PR commit.
+          # If the previous push is outside the shallow checkout, run the full suite.
+          if git rev-parse --verify --quiet "$BASE^{commit}" >/dev/null &&
+             git diff --quiet --no-renames "$BASE" HEAD -- . \
+               ':(exclude)README.md' ':(exclude)CONTRIBUTING.md' \
+               ':(exclude)CHANGELOG.md' ':(exclude)AGENTS.md' ':(exclude)docs/'; then
+            echo "docs_only=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  # Keep both required check names even when a docs-only PR skips the runners.
+  verify-20:
+    name: verify (20)
+    needs: scope
+    if: "!cancelled() && needs.scope.outputs.docs_only != 'true'"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/verify
+        with:
+          runtime: "20"
+
+  verify-26:
+    name: verify (26)
+    needs: scope
+    if: "!cancelled() && needs.scope.outputs.docs_only != 'true'"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/verify
+        with:
+          runtime: "26"
+
   windows-scan:
+    needs: scope
+    if: "!cancelled() && needs.scope.outputs.docs_only != 'true'"
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7

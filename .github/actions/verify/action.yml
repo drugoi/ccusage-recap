@@ -1,0 +1,36 @@
+name: Verify CLI
+description: Build and test the installed CLI on Linux with the requested Node.js runtime.
+inputs:
+  runtime:
+    description: Node.js version for the installed CLI
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+      with:
+        node-version: ${{ inputs.runtime }}
+    - name: Remember the runtime for the installed command
+      shell: bash
+      run: echo "RECAP_NODE=$(command -v node)" >> "$GITHUB_ENV"
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+      with:
+        node-version: 26
+    - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+    - run: pnpm install --frozen-lockfile
+      shell: bash
+    - run: pnpm typecheck
+      shell: bash
+    - run: pnpm lint
+      shell: bash
+    - run: pnpm format:check
+      shell: bash
+    - run: pnpm build
+      shell: bash
+    - name: Enable network tracing for the offline CLI test
+      shell: bash
+      run: |
+        command -v strace || sudo apt-get install -y strace
+        echo "RECAP_STRACE=$(command -v strace)" >> "$GITHUB_ENV"
+    - run: pnpm test
+      shell: bash
