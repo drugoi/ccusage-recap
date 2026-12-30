@@ -1,10 +1,11 @@
-import { readFileSync } from "node:fs";
+import { buffer } from "node:stream/consumers";
 import { scan, Interrupted } from "./scan/index.js";
 import type { Period, DailyRecord } from "./report.js";
 export class InputError extends Error {}
 
 export async function readDaily(stdin: boolean, period: Period) {
-  return parseDaily(stdin ? readFileSync(0, "utf8") : await localDaily(period), period);
+  const raw = stdin ? (await buffer(process.stdin)).toString("utf8") : await localDaily(period);
+  return parseDaily(raw, period);
 }
 
 async function localDaily(period: Period) {

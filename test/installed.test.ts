@@ -1,6 +1,9 @@
 import { analyticsCases } from "./analytics-cases.js";
 import { stripVTControlCharacters } from "node:util";
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
+import { once } from "node:events";
+import { text } from "node:stream/consumers";
+import { setTimeout as delay } from "node:timers/promises";
 import {
   copyFileSync,
   existsSync,
@@ -215,6 +218,49 @@ test("a missing agent count does not discard the recorded agents", () => {
 });
 
 const privateMarker = "SECRET-PROJECT";
+test("installed stdin waits for delayed writes through EOF", async () => {
+  const cli = join(cwd, "node_modules/ccusage-recap/dist/cli.js");
+  const input = Buffer.from(
+    `{"note":"é${privateMarker}${"x".repeat(65536)}",${fixture("daily.json").slice(1)}`,
+  );
+  const split = input.indexOf("é") + 1;
+  for (const complete of [true, false]) {
+    const child = spawn(
+      process.env.RECAP_NODE || process.execPath,
+      [cli, "--stdin", "--year", "2024", "--static"],
+      { cwd, env, timeout: 3000 },
+    );
+    const result = Promise.all([once(child, "close"), text(child.stdout), text(child.stderr)]);
+    child.stdin.write(input.subarray(0, split));
+    await delay(400);
+    child.stdin.end(input.subarray(split, complete ? input.length : input.lastIndexOf("}")));
+    const [[code], stdout, stderr] = await result;
+    expect(code).toBe(complete ? 0 : 1);
+    expect(stdout).toBe(complete ? fixture("recap.txt") : "");
+    if (complete) expect(stderr).toBe("");
+    else {
+      expect(stderr).toContain("Expected one JSON document");
+      expect(stderr).not.toContain(privateMarker);
+    }
+  }
+});
+
+test("installed stdin keeps a stream error private", () => {
+  const cli = join(cwd, "node_modules/ccusage-recap/dist/cli.js");
+  writeFileSync(
+    join(cwd, "failed-input.cjs"),
+    `const { Readable } = require("node:stream");
+     const stream = new Readable({ read() { this.destroy(new Error("${privateMarker}")); } });
+     Object.defineProperty(process, "stdin", { value: stream });`,
+  );
+  const run = spawnSync(
+    process.env.RECAP_NODE || process.execPath,
+    ["--require", "./failed-input.cjs", cli, "--stdin", "--static"],
+    { cwd, env, input: fixture("daily.json"), encoding: "utf8", timeout: 3000 },
+  );
+  expectFailure(run, /Could not generate recap/);
+});
+
 function runInstalled(args: string[], input = "") {
   return spawnSync(bin, args, { cwd, env, encoding: "utf8", input });
 }
