@@ -455,18 +455,20 @@ ptyTest(
 );
 
 ptyTest.each([
-  ["SIGINT", 130],
-  ["SIGQUIT", 131],
-  ["SIGTERM", 143],
-  ["SIGHUP", 129],
+  ["SIGINT", 130, false],
+  ["SIGQUIT", 131, false],
+  ["SIGTERM", 143, false],
+  ["SIGTERM", 143, true],
+  ["SIGHUP", 129, false],
 ] as const)(
-  "clears the scan and stops the launcher and native child on %s",
-  async (signal, status) => {
+  "clears the scan and stops the process group on %s (status %i, launcher exited: %s)",
+  async (signal, status, earlyExit) => {
     scanLauncher(`
       import { spawn } from "node:child_process";
       import { writeFileSync } from "node:fs";
       const native = spawn(process.execPath, ["-e", "setTimeout(() => {}, 3000)"], {stdio:"inherit"});
       writeFileSync("scan-pids", process.pid + "," + native.pid);
+      if (${earlyExit}) process.exit(0);
     `);
     const output = await interactive(cwd, env, bin, [["Scanning local usage", signal]], {
       timeout: 2000,
@@ -480,6 +482,31 @@ ptyTest.each([
     }
   },
 );
+
+ptyTest("clears a slow scan on a simulated Windows Ctrl+Break event", async () => {
+  scanLauncher("setTimeout(() => {}, 3000)");
+  // POSIX cannot deliver Ctrl+Break. Emit the Node event in the installed CLI only.
+  writeFileSync(
+    join(cwd, "break.cjs"),
+    `
+    if (process.argv[1].endsWith("ccusage-recap")) {
+      setTimeout(() => process.emit("SIGBREAK", "SIGBREAK"), 600).unref();
+    }
+  `,
+  );
+  const output = await interactive(
+    cwd,
+    { ...env, NODE_OPTIONS: "--require=./break.cjs" },
+    bin,
+    [],
+    {
+      timeout: 2000,
+      expectedStatus: 149,
+    },
+  );
+  expect(output).toContain("Scanning local usage logs…\r\x1b[2Kshell-ok");
+  expectRestored(output);
+});
 
 ptyTest("a fast scan never paints or clears a loading line", () => {
   scanLauncher("console.log('{\"daily\":[]}')");

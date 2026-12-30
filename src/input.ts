@@ -15,14 +15,16 @@ export class Interrupted extends Error {
 const maxBuffer = 128 * 1024 * 1024;
 
 function stopScan(child: ChildProcess) {
-  if (!child.pid || child.exitCode !== null || child.signalCode !== null) return;
+  if (!child.pid) return;
   // ccusage is a Node launcher with a native subprocess. Stop both.
   if (process.platform === "win32") {
+    if (child.exitCode !== null || child.signalCode !== null) return;
     const taskkill = join(process.env.SystemRoot ?? "C:\\Windows", "System32", "taskkill.exe");
     spawnSync(taskkill, ["/pid", String(child.pid), "/T", "/F"], { stdio: "ignore" });
     child.kill();
   } else {
     try {
+      // The group can outlive its leader while a descendant holds stdout open.
       process.kill(-child.pid, "SIGKILL");
     } catch {
       // The process group may have already exited.
@@ -57,16 +59,19 @@ async function localDaily({ year, end }: Period) {
         stdio: ["ignore", "pipe", "ignore"],
       },
     );
-    const signals = ["SIGINT", "SIGTERM", "SIGHUP", "SIGQUIT"] as const;
+    const signals = ["SIGINT", "SIGTERM", "SIGHUP", "SIGQUIT", "SIGBREAK"] as const;
     let interrupted: Interrupted | undefined;
     let stopping = false;
     const stop = () => {
-      if (!stopping) stopScan(child);
+      if (stopping) return;
       stopping = true;
+      stopScan(child);
+      // Cancellation must not wait for an inherited pipe to reach EOF.
+      child.stdout.destroy();
     };
     const cancel = (signal: (typeof signals)[number]) => {
       interrupted ??= new Interrupted(
-        { SIGINT: 130, SIGTERM: 143, SIGHUP: 129, SIGQUIT: 131 }[signal],
+        { SIGINT: 130, SIGTERM: 143, SIGHUP: 129, SIGQUIT: 131, SIGBREAK: 149 }[signal],
       );
       stop();
     };
