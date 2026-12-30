@@ -1,5 +1,5 @@
 import { dayCount, fmt, short, label, pct, months, growthLabel } from "./format.js";
-import type { Activity, Streak } from "./report.js";
+import type { Activity, ActivityFacts } from "./activity/index.js";
 
 export type Award = Readonly<{ name: string; evidence: string; tagline: string }>;
 export type Awards = Readonly<{
@@ -98,37 +98,20 @@ function growth(sums: readonly number[], end: string) {
   };
 }
 
-type AwardInput = {
-  activity: Activity;
-  streak: Streak;
-  levels: readonly number[];
-  cache: number | null;
-  multiplier: number | null;
-  first: number;
-  top: number;
-};
-export function awards({
-  activity,
-  streak,
-  levels,
-  cache,
-  multiplier,
-  first,
-  top,
-}: AwardInput): Awards {
+export function awards({ activity, streak, levels, cache, insights }: ActivityFacts): Awards {
+  const { multiplier, first, top, peakTokens: peak, recent } = insights;
   const { total, ranking, days, data, sums, end, multi, cacheShare } = activity;
   const { switches, changed, activeMonths, comeback, weekendDays, weekends, friday } =
     patterns(activity);
   const { quarter, quarterRatio, maxDoubles, maxRising } = growth(sums, end);
   const middle = Math.floor(days / 2);
   const median = ((levels[middle] ?? 0) + (levels[Math.floor((days - 1) / 2)] ?? 0)) / 2;
-  const peak = levels.at(-1) ?? 0;
   const topFive = levels.slice(-5).reduce((a, b) => a + b, 0) / total;
   const billions = levels.filter((n) => n > 1e9).length;
   const three = data.filter((d) => d.agents.length >= 3).length;
   const regular = ranking.filter(([, count]) => count >= 30).length;
   const lead = ranking[0]?.[1] ?? 0;
-  const finalShare = ((sums[10] ?? 0) + (sums[11] ?? 0)) / total;
+  const finalShare = recent?.to === 11 ? recent.share : 0;
   const agents = ranking.length;
   const active = dayCount(days, true);
   const volume = short(total) + " tokens";
@@ -285,7 +268,7 @@ export function awards({
     "Out of stealth.",
   );
   unlock(
-    end.slice(5, 7) === "12" && sums.slice(0, 10).some(Boolean) && finalShare > 0.75,
+    sums.slice(0, 10).some(Boolean) && finalShare > 0.75,
     "season",
     "The Endgame",
     pct(finalShare) + " of tokens in NOV + DEC",

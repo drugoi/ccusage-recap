@@ -44,3 +44,11 @@ test("all frames for sparse data", () => {
     assert.ok(f.every((r) => r.length === 76));
   }
 });
+
+test("the cutoff excludes later activity from totals, cache, awards and scene facts", () => {
+  const period = { year: 2024, end: "2024-02-29" };
+  const today = { date: period.end, tokens: 5, agents: ["first"], cache: 0 };
+  const later = { date: "2024-03-01", tokens: 2e9, agents: ["second"], cache: null };
+  const result = aggregate([later, today], period);
+  assert.deepEqual(result, aggregate([today], period));
+});

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { parseArgs } from "node:util";
 import { InputError, Interrupted, readDaily } from "./input.js";
+import { reportingPeriod } from "./activity/index.js";
 import { report } from "./report.js";
 import { plain } from "./format.js";
 import { play } from "./playback.js";
@@ -25,10 +26,7 @@ try {
     year = Number(o.year ?? now.getFullYear());
   if (!Number.isInteger(year) || year < 1000 || year > 9999 || (o.year && String(year) !== o.year))
     throw new InputError("Expected --year YYYY (1000–9999)");
-  const end =
-    year === now.getFullYear() ? new Intl.DateTimeFormat("sv-SE").format(now) : year + "-12-31";
-
-  const period = { year, end };
+  const period = reportingPeriod(year, now);
   const stop = !o.json && !o.static && !o.stdin && canAnimate() ? showScan() : undefined;
   const records = await readDaily(Boolean(o.stdin), period).finally(stop);
   const stats = report(records, period);
