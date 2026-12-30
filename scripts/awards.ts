@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { registerHooks } from "node:module";
 
@@ -50,7 +51,14 @@ for (const id of priority) {
   (rule.personality ? titles : badges).push([cell(rule.name), cell(rule.description)]);
 }
 titles.push(["Year in Code", "Fallback for all other active histories"]);
+// A predicate edit needs a description review even when the visible text is unchanged.
+const conditions = priority.map((id) => {
+  const { category, matches } = rules[id];
+  return [category, matches.toString().replaceAll("\r\n", "\n")];
+});
+const digest = createHash("sha256").update(JSON.stringify(conditions)).digest("hex");
 const reference = [
+  `<!-- Award conditions: ${digest} -->`,
   table("Title", titles),
   "Leader changes require a unique leader by active days in each period. Cache awards require cache counts on all active days. Weekends are Saturday and Sunday.",
   table("Achievement only", badges),
@@ -74,7 +82,9 @@ const block = ("\n\n" + reference + "\n\n").replaceAll("\n", eol);
 const next = original.slice(0, from + start.length) + block + original.slice(to);
 if (next !== original) {
   if (args[0] === "--check") {
-    console.error("README award reference is stale. Run pnpm docs:awards.");
+    console.error(
+      "README award reference is stale. Review rule descriptions and run pnpm docs:awards.",
+    );
     process.exitCode = 1;
   } else writeFileSync(file, next);
 }

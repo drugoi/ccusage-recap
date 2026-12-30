@@ -16,10 +16,40 @@ function checkout() {
   return { read, write, run };
 }
 
-test("regenerate only the marked reference and leave a second run unchanged", () => {
-  const { read, write, run } = checkout();
+const catalog = "src/awards/catalog.ts";
+const example = `
+export const priority = ["first", "second"];
+export const rules = {
+ first: {name:"A title", description:"At least seven days", category:"days", personality:true, matches:({days})=>days>=7},
+ second: {name:"A badge", description:"One week", category:"days", personality:false, matches:({days})=>days===7},
+};`;
+
+function fixture() {
+  const project = checkout();
+  project.write(example, catalog);
+  expect(project.run().status).toBe(0);
+  return project;
+}
+
+test("the checked-in reference matches the ordered source catalog", () => {
+  const { run } = checkout();
+  expect(run("--check").status).toBe(0);
+});
+
+test("changing only the eligibility condition flags the reference for review", () => {
+  const { run, read, write } = fixture();
   const original = read();
-  const edited = original.replace("At least 365 active days", "Wrong threshold");
+  write(example.replace("days>=7", "days>=8"), catalog);
+  const result = run("--check");
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain("pnpm docs:awards");
+  expect(read()).toBe(original);
+});
+
+test("regenerate only the marked reference and leave a second run unchanged", () => {
+  const { read, write, run } = fixture();
+  const original = read();
+  const edited = original.replace("At least seven days", "Wrong threshold");
   expect(edited).not.toBe(original);
   write(edited);
   const check = run("--check");
@@ -34,14 +64,12 @@ test("regenerate only the marked reference and leave a second run unchanged", ()
 });
 
 test("check reads source edits and keeps Markdown in an achievement-only cell", () => {
-  const { read, write, run } = checkout();
-  const file = "src/awards/volume.ts";
+  const { read, write, run } = fixture();
+
   const original = read();
   write(
-    read(file)
-      .replace("The Burst Mode", "Burst | *Mode* <tag> & [x]")
-      .replace("10+ active days", "12+ active days"),
-    file,
+    example.replace("A badge", "Burst | *Mode* <tag> & [x]").replace("One week", "12+ active days"),
+    catalog,
   );
   expect(run("--check").status).toBe(1);
   expect(read()).toBe(original);
@@ -54,9 +82,9 @@ test("check reads source edits and keeps Markdown in an achievement-only cell", 
 });
 
 test("missing entries are stale and regeneration respects CRLF and surrounding text", () => {
-  const { read, write, run } = checkout();
+  const { read, write, run } = fixture();
   const original = ("before\n" + read() + "after\n").replace(/\r?\n/g, "\r\n");
-  const edited = original.replace(/^\| The Final Boss.*\r\n/m, "");
+  const edited = original.replace(/^\| A title.*\r\n/m, "");
   expect(edited).not.toBe(original);
   write(edited);
   expect(run("--check").status).toBe(1);
@@ -66,7 +94,7 @@ test("missing entries are stale and regeneration respects CRLF and surrounding t
 });
 
 test("ambiguous or missing markers never allow an overwrite", () => {
-  const { read, write, run } = checkout();
+  const { read, write, run } = fixture();
   const original = read();
   for (const invalid of [
     original.replace("<!-- awards:start -->", ""),

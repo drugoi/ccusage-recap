@@ -146,6 +146,8 @@ These are playful descriptions of recorded usage. Token counts include cache rea
 
 <!-- awards:start -->
 
+<!-- Award conditions: 6d2af7f73b467fdac12f4cb9d0c4a30433b94ca3b7900e7736f3444c2e561545 -->
+
 | Title                   | Recorded activity                                                                             |
 | ----------------------- | --------------------------------------------------------------------------------------------- |
 | The Final Boss          | At least 365 active days                                                                      |

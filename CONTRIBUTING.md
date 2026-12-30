@@ -52,7 +52,7 @@ pnpm docs:awards:check
 pnpm exec vitest run test/awards.test.ts test/award-docs.test.ts
 ```
 
-Commit the regenerated README with the rule changes. The generator reads the source catalog and replaces only the text between `<!-- awards:start -->` and `<!-- awards:end -->`. The check reads the same source without writing files. It runs in full CI and release verification. Run it locally for documentation-only changes because those skip the verification jobs.
+Commit the regenerated README with the rule changes. The generator reads the source catalog and replaces only the text between `<!-- awards:start -->` and `<!-- awards:end -->`. The check reads the same source without writing files. A generated checksum flags changes to rule predicates and categories. Review the descriptions yourself, including changes to shared calculations in `patterns.ts`. The check cannot tell whether prose accurately describes a calculation. It runs in full CI and release verification. Run it locally for documentation-only changes because those skip the verification jobs.
 
 ## Test a change
 
