@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { cutoffs, exports2024, leap, period, sceneFacts } from "./examples.ts";
+import { awardFacts, cliExamples, cutoffs, leap, period, sceneFacts } from "./examples.ts";
 
 const archive = readFileSync(process.argv[2]);
 if (
@@ -18,13 +18,13 @@ const save = (name, value) => writeFileSync(new URL(name, import.meta.url), valu
 const cwd = mkdtempSync(join(tmpdir(), "recap-040-"));
 try {
   execFileSync("tar", ["-xzf", "-"], { cwd, input: archive });
-  for (const [name, daily] of Object.entries(exports2024)) {
+  for (const { name, args, input } of cliExamples) {
     const run = (mode) =>
-      execFileSync(process.execPath, ["package/dist/cli.js", "--stdin", "--year", "2024", mode], {
+      execFileSync(process.execPath, ["package/dist/cli.js", ...args, mode], {
         cwd,
         env: { HOME: cwd, TZ: "UTC" },
         encoding: "utf8",
-        input: JSON.stringify({ daily }),
+        input,
       });
     save(name + ".txt", run("--static"));
     const json = JSON.parse(run("--json"));
@@ -35,13 +35,7 @@ try {
   save("scenes.json", JSON.stringify(sceneFacts(report(leap, period).insights), null, 2) + "\n");
   const awards = {};
   for (const [end, rows] of Object.entries(cutoffs)) {
-    const { json, insights } = report(rows, { year: 2024, end });
-    awards[end] = {
-      personality: json.personality,
-      achievements: json.achievements,
-      highlights: json.highlights,
-      recent: insights.recent,
-    };
+    awards[end] = awardFacts(report(rows, { year: 2024, end }));
   }
   save("cutoffs.json", JSON.stringify(awards, null, 2) + "\n");
 } finally {

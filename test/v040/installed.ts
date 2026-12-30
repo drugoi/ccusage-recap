@@ -1,18 +1,18 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
-import { exports2024 } from "./examples.js";
+import { cliExamples } from "./examples.js";
 
 export function compatibilityCases(bin: string, cwd: string, env: NodeJS.ProcessEnv) {
-  test.each(Object.entries(exports2024))("v0.4.0 installed output for %s", (name, daily) => {
+  test.each(cliExamples)("v0.4.0 installed output for $name", ({ name, args, input }) => {
     const fixture = (extension: string) =>
       readFileSync(new URL(name + extension, import.meta.url), "utf8");
     const run = (mode: string) =>
-      execFileSync(bin, ["--stdin", "--year", "2024", mode], {
+      execFileSync(bin, [...args, mode], {
         cwd,
         env,
         encoding: "utf8",
-        input: JSON.stringify({ daily }),
+        input,
       });
     expect(run("--static")).toBe(fixture(".txt"));
     const actual = JSON.parse(run("--json"));

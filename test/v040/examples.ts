@@ -7,7 +7,7 @@ function day(period: string, totalTokens: number, names: string[], cacheReadToke
   };
 }
 
-export const exports2024 = {
+const exports2024 = {
   empty: [],
   // Friday is achievement-only. Exactly 1B tokens and 95% cache reads keep the fallback.
   friday: [day("2024-03-01", 1_000_000_000, ["codex"], 950_000_000)],
@@ -25,6 +25,12 @@ export const exports2024 = {
     day("2024-03-01", 2_000_000_000, ["claude", "codex"], 1_980_000_000),
   ],
 };
+
+export const cliExamples = Object.entries(exports2024).map(([name, daily]) => ({
+  name,
+  args: ["--stdin", "--year", "2024"],
+  input: JSON.stringify({ daily }),
+}));
 
 // Match the monthly growth example in title-cases, with Q2 exactly ten times Q1.
 const growth = [1, 2, 4, 8, 16, 46].map((tokens, i) => ({
@@ -84,4 +90,13 @@ export function sceneFacts({
     calendar: calendar.slice(58, 63),
     activeWeeks: Object.fromEntries(Array.from(weeks.entries()).filter(([, tokens]) => tokens)),
   };
+}
+
+export function awardFacts({
+  json,
+  insights,
+}: ReturnType<typeof import("../../src/report.js").report>) {
+  if (!insights) throw Error("Expected activity in the cutoff example");
+  const { personality, achievements, highlights } = json;
+  return { personality, achievements, highlights, recent: insights.recent };
 }
