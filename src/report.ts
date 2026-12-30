@@ -6,7 +6,7 @@ import {
   type Period,
   type Streak,
 } from "./activity/index.js";
-import { awards, type Awards } from "./awards.js";
+import { awards, type Awards } from "./awards/index.js";
 
 export type { Activity, DailyRecord, Period, Streak } from "./activity/index.js";
 

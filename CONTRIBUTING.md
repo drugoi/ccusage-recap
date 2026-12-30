@@ -34,7 +34,7 @@ Run `pnpm build` after editing TypeScript. It recreates `dist/` from scratch. To
 | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | Flags, local ccusage invocation and daily JSON validation | `src/cli.ts`, `src/input.ts`, `src/scan/`                                                                         |
 | Calendar, streaks, token totals and agent ranking         | `src/activity/`, `src/report.ts`                                                                                  |
-| Title priority, evidence and achievements                 | `src/awards.ts`, `test/title-cases.ts`, [award rules](README.md#personality-and-achievements)                     |
+| Title priority, evidence and achievements                 | `src/awards/`, `test/title-cases.ts`, [award rules](README.md#personality-and-achievements)                       |
 | Text output, labels and layout                            | `src/format.ts`, `src/frame.ts`                                                                                   |
 | Scene rendering and visual expectations                   | `src/scenes.ts`, `src/companions.ts`, `src/final-card.ts`, `src/charts.ts`, `test/scenes.test.ts`, `test/golden/` |
 | Timing, controls and terminal cleanup                     | `src/playback.ts`, `src/terminal.ts`                                                                              |
