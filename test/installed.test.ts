@@ -539,6 +539,7 @@ test.runIf(process.platform === "win32")(
 );
 
 test.each([
+  "{command: process.execPath, args: [42]}",
   '{ errorMessage: "missing native package at private-path" }',
   `{ command: "node", args: ["-e", "require('node:fs').writeFileSync('unexpected-launch', '1')"] }`,
 ])("Windows scanner fails closed on an unusable resolver result %s", (result) => {
@@ -671,4 +672,26 @@ ptyTest("redirected stderr keeps a failed scan out of stdout", () => {
   );
   expect(output).toBe("");
   expect(readFileSync(join(cwd, "scan-error"), "utf8")).toMatch(/^ccusage-recap: ccusage failed/);
+});
+
+test("Windows scanner cancellation during preparation exits immediately with the first signal", () => {
+  scanLauncher(`
+    process.emit("SIGTERM", "SIGTERM");
+    process.emit("SIGINT", "SIGINT");
+    await new Promise(resolve => setTimeout(resolve, 5000));
+    export function resolveCliRuntime() { throw Error("late"); }
+  `);
+  writeFileSync(
+    join(cwd, "preparing.cjs"),
+    'Object.defineProperty(process,"platform",{value:"win32"});',
+  );
+  const cli = join(cwd, "node_modules/ccusage-recap/dist/cli.js");
+  const run = spawnSync(process.execPath, ["--require", "./preparing.cjs", cli, "--static"], {
+    cwd,
+    timeout: 2500,
+    encoding: "utf8",
+  });
+  expect(run.status).toBe(143);
+  expect(run.stderr).toBe("");
+  expect(run.stdout).toBe("");
 });

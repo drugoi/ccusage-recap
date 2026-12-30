@@ -1,112 +1,15 @@
-import { createRequire } from "node:module";
-import { spawn, spawnSync, type ChildProcess } from "node:child_process";
-import { once } from "node:events";
-import { isAbsolute, join } from "node:path";
-import { pathToFileURL } from "node:url";
 import { readFileSync } from "node:fs";
-
+import { scan, Interrupted } from "./scan/index.js";
 import type { Period, DailyRecord } from "./report.js";
 export class InputError extends Error {}
-export class Interrupted extends Error {
-  constructor(readonly status: number) {
-    super();
-  }
-}
-
-const maxBuffer = 128 * 1024 * 1024;
-
-function stopScan(child: ChildProcess) {
-  if (!child.pid) return;
-  // On Windows the child is the scanner itself. Never target a stale PID.
-  if (process.platform === "win32") {
-    if (child.exitCode !== null || child.signalCode !== null) return;
-    const taskkill = join(process.env.SystemRoot ?? "C:\\Windows", "System32", "taskkill.exe");
-    spawnSync(taskkill, ["/pid", String(child.pid), "/T", "/F"], { stdio: "ignore" });
-    child.kill();
-  } else {
-    try {
-      // The group can outlive its leader while a descendant holds stdout open.
-      process.kill(-child.pid, "SIGKILL");
-    } catch {
-      // The process group may have already exited.
-    }
-  }
-}
 
 export async function readDaily(stdin: boolean, period: Period) {
   return parseDaily(stdin ? readFileSync(0, "utf8") : await localDaily(period), period);
 }
 
-async function scanCommand(argv: string[]) {
-  const launcher = createRequire(import.meta.url).resolve("ccusage/src/cli.js");
-  if (process.platform !== "win32") return { command: process.execPath, args: [launcher, ...argv] };
-
-  // Let the pinned ccusage launcher select its binary, but own the scanner
-  // process directly so cancellation never depends on a surviving wrapper.
-  const { resolveCliRuntime } = await import(pathToFileURL(launcher).href);
-  const runtime: unknown = resolveCliRuntime({ argv });
-  if (
-    !record(runtime) ||
-    typeof runtime.command !== "string" ||
-    !isAbsolute(runtime.command) ||
-    !Array.isArray(runtime.args) ||
-    !runtime.args.every((arg) => typeof arg === "string")
-  )
-    throw new Error("Could not resolve the ccusage scanner");
-  return { command: runtime.command, args: runtime.args };
-}
-
-async function localDaily({ year, end }: Period) {
+async function localDaily(period: Period) {
   try {
-    const { command, args } = await scanCommand([
-      "daily",
-      "--by-agent",
-      "--offline",
-      "--no-cost",
-      "--json",
-      "--since",
-      year + "-01-01",
-      "--until",
-      end,
-      "--timezone",
-      Intl.DateTimeFormat().resolvedOptions().timeZone,
-    ]);
-    const child = spawn(command, args, {
-      detached: process.platform !== "win32",
-      stdio: ["ignore", "pipe", "ignore"],
-    });
-    const signals = ["SIGINT", "SIGTERM", "SIGHUP", "SIGQUIT", "SIGBREAK"] as const;
-    let interrupted: Interrupted | undefined;
-    let stopping = false;
-    const stop = () => {
-      if (stopping) return;
-      stopping = true;
-      stopScan(child);
-      // Cancellation must not wait for an inherited pipe to reach EOF.
-      child.stdout.destroy();
-    };
-    const cancel = (signal: (typeof signals)[number]) => {
-      interrupted ??= new Interrupted(
-        { SIGINT: 130, SIGTERM: 143, SIGHUP: 129, SIGQUIT: 131, SIGBREAK: 149 }[signal],
-      );
-      stop();
-    };
-    for (const signal of signals) process.on(signal, cancel);
-    try {
-      const chunks: Buffer[] = [];
-      let size = 0;
-      child.stdout.on("data", (chunk: Buffer) => {
-        size += chunk.length;
-        if (size > maxBuffer) stop();
-        else chunks.push(chunk);
-      });
-      const [code] = await once(child, "close");
-      if (interrupted) throw interrupted;
-      if (code !== 0 || size > maxBuffer) throw new Error();
-      return Buffer.concat(chunks).toString();
-    } finally {
-      for (const signal of signals) process.off(signal, cancel);
-    }
+    return await scan(period);
   } catch (error) {
     if (error instanceof Interrupted) throw error;
     throw new InputError(

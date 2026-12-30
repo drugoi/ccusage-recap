@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 import { parseArgs } from "node:util";
-import { InputError, Interrupted, readDaily } from "./input.js";
 import { reportingPeriod } from "./activity/index.js";
+import { InputError, readDaily } from "./input.js";
+import { Interrupted } from "./scan/index.js";
 import { report } from "./report.js";
 import { plain } from "./format.js";
 import { play } from "./playback.js";
