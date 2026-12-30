@@ -40,6 +40,20 @@ Run `pnpm build` after editing TypeScript. It recreates `dist/` from scratch. To
 | Timing, controls and terminal cleanup                     | `src/playback.ts`, `src/terminal.ts`                                                                              |
 | Published files and end-to-end CLI behavior               | `test/installed.test.ts`                                                                                          |
 
+## Update the award reference
+
+Edit the rule in `src/awards/` and keep its `description` in sync with the condition. The ID is the rule key. Set `personality` to `false` for an achievement-only rule. Register new rules in the priority list in `src/awards/catalog.ts` and add synthetic coverage in `test/awards.test.ts`.
+
+Run these commands from the repository root with Node.js 26.
+
+```sh
+pnpm docs:awards
+pnpm docs:awards:check
+pnpm exec vitest run test/awards.test.ts test/award-docs.test.ts
+```
+
+Commit the regenerated README with the rule changes. The generator reads the source catalog and replaces only the text between `<!-- awards:start -->` and `<!-- awards:end -->`. The check reads the same source without writing files. It runs in full CI and release verification. Run it locally for documentation-only changes because those skip the verification jobs.
+
 ## Test a change
 
 Start with the test closest to your change. For user-visible behavior, cover the installed command with synthetic input and assert what a user or script receives.

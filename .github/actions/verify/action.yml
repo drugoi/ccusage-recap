@@ -23,6 +23,8 @@ runs:
       shell: bash
     - run: pnpm lint
       shell: bash
+    - run: pnpm docs:awards:check
+      shell: bash
     - run: pnpm format:check
       shell: bash
     - run: pnpm build

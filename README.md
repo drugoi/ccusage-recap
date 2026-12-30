@@ -144,6 +144,8 @@ These are playful descriptions of recorded usage. Token counts include cache rea
 <details>
 <summary>Personality rules in priority order</summary>
 
+<!-- awards:start -->
+
 | Title                   | Recorded activity                                                                             |
 | ----------------------- | --------------------------------------------------------------------------------------------- |
 | The Final Boss          | At least 365 active days                                                                      |
@@ -185,7 +187,13 @@ These are playful descriptions of recorded usage. Token counts include cache rea
 
 Leader changes require a unique leader by active days in each period. Cache awards require cache counts on all active days. Weekends are Saturday and Sunday.
 
-Three additional achievements only appear as badges. **The 10x Developer** uses the Accelerator threshold. **The Burst Mode** requires 10+ active days and at least half the tokens on the five busiest days. **The Friday Deployer** requires Friday to lead all weekdays strictly by total tokens.
+| Achievement only    | Recorded activity                                                     |
+| ------------------- | --------------------------------------------------------------------- |
+| The 10x Developer   | Uses the Accelerator threshold                                        |
+| The Burst Mode      | 10+ active days and at least half the tokens on the five busiest days |
+| The Friday Deployer | Friday leads all weekdays strictly by total tokens                    |
+
+<!-- awards:end -->
 
 </details>
 

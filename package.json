@@ -30,10 +30,12 @@
   "type": "module",
   "scripts": {
     "test": "vitest run",
+    "docs:awards": "node scripts/awards.ts",
+    "docs:awards:check": "node scripts/awards.ts --check",
     "typecheck": "tsc --noEmit",
     "build": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.build.json && node -e \"require('node:fs').chmodSync('dist/cli.js',0o755)\"",
-    "lint": "oxlint src test",
-    "format:check": "oxfmt --check src test package.json tsconfig*.json .github README.md",
+    "lint": "oxlint src test scripts",
+    "format:check": "oxfmt --check src test scripts package.json tsconfig*.json .github README.md",
     "prepack": "npm run build"
   },
   "dependencies": {
