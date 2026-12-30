@@ -3,7 +3,8 @@ import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import { parseDaily } from "../src/input.js";
 import { report } from "../src/report.js";
-import { finalCard, scenes } from "../src/scenes.js";
+import { finalCard } from "../src/final-card.js";
+import { scenes } from "../src/scenes.js";
 const raw = readFileSync(new URL("./fixtures/daily.json", import.meta.url), "utf8");
 const period = { year: 2024, end: "2024-12-31" };
 const stats = report(parseDaily(raw, period), period);
@@ -155,9 +156,9 @@ test.each([
   }
 });
 
-const cardLines = (sample: ReturnType<typeof report>) => {
+const cardLines = (sample: ReturnType<typeof report>, rows: number) => {
   if (!sample.insights) throw Error("Expected activity");
-  return finalCard(sample).map((row) =>
+  return finalCard(sample, rows).map((row) =>
     row
       .map((cell) => cell[1])
       .join("")
@@ -166,7 +167,7 @@ const cardLines = (sample: ReturnType<typeof report>) => {
 };
 
 test("the final card gathers the figures and all three finished charts", () => {
-  expect(cardLines(stats).join("\n") + "\n").toBe(
+  expect(cardLines(stats, 50).join("\n") + "\n").toBe(
     readFileSync(new URL("./golden/card.txt", import.meta.url), "utf8"),
   );
 });
@@ -187,7 +188,7 @@ test("a partial year with five agents and three achievements fills a 53-row card
   ];
   const sample = report(parseDaily(JSON.stringify({ daily }), cutoff), cutoff);
   if (!sample.insights) throw Error("Expected activity");
-  const lines = cardLines(sample);
+  const lines = cardLines(sample, 54);
   expect(lines).toHaveLength(53);
   expect(sample.json.highlights).toHaveLength(3);
   sample.json.highlights.forEach((name, i) => expect(lines[48 + i]).toContain(name));
@@ -199,7 +200,7 @@ test("a partial year with five agents and three achievements fills a 53-row card
     "pi",
   ]);
   expect(lines[24]).toMatch(/longest streak +· future$/);
-  const calendar = finalCard(sample).slice(17, 24).flat();
+  const calendar = finalCard(sample, 54).slice(17, 24).flat();
   expect(calendar.filter(([color]) => color === "future")).toHaveLength(28);
   expect(calendar.filter(([, glyph]) => glyph === "◆")).toHaveLength(64);
   expect(lines[52]).toBe(" LOCAL LOGS THROUGH 2024-12-03");
@@ -211,7 +212,7 @@ test("the final card shows the command when there are no achievements", () => {
   ];
   const sample = report(parseDaily(JSON.stringify({ daily }), period), period);
   expect(sample.json.highlights).toEqual([]);
-  const lines = cardLines(sample);
+  const lines = cardLines(sample, 47);
   expect(lines).toHaveLength(46);
   expect(lines[43]?.trim()).toBe("$ npx ccusage-recap --year 2024");
 });
@@ -244,4 +245,28 @@ test("the last card fits three distinct achievements at 76 columns", () => {
     "Locked In 64 consecutive active days / OCT 01 — DEC 03",
     "The Hockey Stick OCT reached 341.0× the volume of JAN",
   ]);
+});
+
+test("growing the terminal keeps complete sections in the final card", () => {
+  const agents = Array.from({ length: 7 }, (_, i) => ({ agent: "agent" + i, totalTokens: 1 }));
+  const daily = Array.from({ length: 65 }, (_, i) => ({
+    period: new Date(Date.UTC(2024, 9, 1 + i)).toISOString().slice(0, 10),
+    totalTokens: 1_100_000_000,
+    agents,
+  }));
+  const sample = report(parseDaily(JSON.stringify({ daily }), period), period);
+  if (!sample.insights) throw Error("Expected activity");
+  expect(sample.json.highlights).toHaveLength(3);
+  for (let rows = 25; rows <= 65; rows++) {
+    const frame = finalCard(sample, rows);
+    expect(frame.length).toBeLessThan(rows);
+    expect(frame.every((row) => row.length === 76)).toBe(true);
+    const text = frame.map((row) => row.map((cell) => cell[1]).join("")).join("\n");
+    expect(text.includes("DAYS WITH RECORDED ACTIVITY")).toBe(rows >= 33);
+    expect(text.includes("ACTIVE DAYS BY AGENT")).toBe(rows >= 42);
+    expect(text.includes("agent6")).toBe(rows >= 42);
+    expect(text.includes("TOKENS BY MONTH")).toBe(rows >= 56);
+    for (const name of sample.json.highlights) expect(text).toContain(name);
+    expect(text).toContain("LOCAL LOGS THROUGH 2024-12-31");
+  }
 });

@@ -66,8 +66,11 @@ with subprocess.Popen(sys.argv[3:], **tty) as child:
             os.write(1, os.read(master, 65536))
         if 0 in ready:
             data = os.read(0, 256)
-            if data == b"resize":
-                resize(25, 75)
+            if data == b"resize" or data.startswith(b"rows="):
+                if data == b"resize":
+                    resize(25, 75)
+                else:
+                    resize(int(data[5:]), 76)
                 child.send_signal(signal.SIGWINCH)
             elif data in (b"SIGINT", b"SIGTERM", b"SIGHUP", b"SIGQUIT"):
                 child.send_signal(getattr(signal, data.decode()))

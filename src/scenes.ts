@@ -1,5 +1,6 @@
+import { summary } from "./final-card.js";
 import type { ActiveReport } from "./report.js";
-import { at, canvas, clamp, ease, viewport } from "./frame.js";
+import { at, canvas, clamp, ease } from "./frame.js";
 import type { Frame, Screen, Viewport } from "./frame.js";
 import { agentsChart, calendarChart, calendarCutoff, monthsChart } from "./charts.js";
 import { dayCount, captions, months, fmt, pct, label } from "./format.js";
@@ -133,78 +134,6 @@ const personality: Draw = ({ put, mid, type }, report, t) => {
     type(20, personality.tagline, 2.35, "text");
   }
 };
-const nameplate = ({ json: { year, title } }: ActiveReport) =>
-  year + "    /    " + title.toUpperCase();
-const command = ({ json }: ActiveReport) => "$ npx ccusage-recap --year " + json.year;
-
-function factRows({ put }: Screen, report: ActiveReport, t: number, y: number) {
-  captions(report).facts.forEach(([key, v], i) => {
-    if (t > 0.1 * i) {
-      put(5, y + i, key, "muted");
-      put(71 - v.slice(0, 49).length, y + i, v.slice(0, 49), i === 3 ? "orange" : "text");
-    }
-  });
-}
-
-function weeklyTokens({ put, mid }: Screen, { insights }: ActiveReport, y: number) {
-  const max = Math.max(...insights.weeks);
-  mid(y, "WEEKLY TOKENS", "muted");
-  insights.weeks.forEach((s, i) => {
-    if (s)
-      put(
-        11 + i,
-        y + 1,
-        "▁▂▃▄▅▆▇█".charAt(Math.min(7, Math.floor(Math.sqrt(s / max) * 7))),
-        s === max ? "orange" : "mint",
-      );
-  });
-}
-
-function achievementRows({ put, mid }: Screen, { json }: ActiveReport, t: number, y: number) {
-  mid(y, "ACHIEVEMENTS UNLOCKED", "muted");
-  json.highlights.forEach((name, i) => {
-    const award = json.achievements.find((a) => a.name === name);
-    if (!award || t < 1.15 + i * 0.3) return;
-    put(3, y + 1 + i, name, "mint");
-    put(73 - award.evidence.length, y + 1 + i, award.evidence, "text");
-  });
-}
-
-const summary: Draw = (screen, report, t) => {
-  screen.mid(5, nameplate(report), "orange");
-  factRows(screen, report, t, 8);
-  if (t > 0.78) weeklyTokens(screen, report, 16);
-  if (!report.json.highlights.length) screen.type(20, command(report), 1.1, "text");
-  else if (t > 1) achievementRows(screen, report, t, 19);
-};
-
-// Printed once after playback when the terminal is tall enough for the whole card.
-export function finalCard(report: ActiveReport): Frame {
-  const { year, end, ranking, highlights } = report.json;
-  const { width } = viewport;
-  const closing = 42 + ranking.length;
-  const rule = closing + 1 + highlights.length;
-  const settled = Infinity;
-  const screen = canvas({ width, height: rule + 2 }, settled);
-  const { put, mid } = screen;
-  const title = "YEAR IN REVIEW";
-  put(1, 0, ">_", "orange");
-  put(4, 0, "ccusage-recap " + year, "text");
-  put(width - 1 - title.length, 0, title, "mint");
-  mid(2, nameplate(report), "orange");
-  factRows(screen, report, settled, 4);
-  weeklyTokens(screen, report, 12);
-  calendarChart(screen, report, settled, { y: 15, gap: 0 });
-  monthsChart(screen, report, settled, { y: 26, gap: 0 });
-  mid(40, "ACTIVE DAYS BY AGENT", "text");
-  agentsChart(screen, report, ranking, { y: 41, gap: 0 });
-  if (highlights.length) achievementRows(screen, report, settled, closing);
-  else mid(closing, command(report), "text");
-  put(1, rule, "─".repeat(width - 2), "track");
-  put(1, rule + 1, "LOCAL LOGS THROUGH " + end, "dim");
-  return screen.frame;
-}
-
 const definitions: readonly {
   id: string;
   heading: string;

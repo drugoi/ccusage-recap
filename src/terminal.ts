@@ -50,7 +50,8 @@ function draw(frame: Frame) {
       })
       .join(""),
   );
-  // The final card is taller than a scene. Start at the scene's top so it replaces the last one.
+  // Clear any scene rows below a short final card before returning to the shell.
+  if (frame.length < viewport.height) lines[lines.length - 1] += "\x1b[J";
   out.write("\x1b[" + (viewport.height - 1) + "A\r" + lines.join("\r\n"));
 }
 export const terminal: Display = {

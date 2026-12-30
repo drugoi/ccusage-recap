@@ -3,7 +3,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { stripVTControlCharacters } from "node:util";
-import { interactive } from "./terminal.js";
+import { interactive, syntheticHome, terminalState } from "./terminal.js";
 import { test, expect } from "vitest";
 
 function rankingRows(screen = "") {
@@ -270,6 +270,36 @@ export function analyticsCases(bin: string, cwd: string, path: string) {
     },
     15000,
   );
+  terminalTest(
+    "a paused summary finishes at the resized height without leftover controls",
+    async () => {
+      await Promise.all(
+        [25, 30, 33].map(async (rows) => {
+          const home = syntheticHome({ TZ: "UTC", TERM: "xterm-256color", PATH: path }, cwd);
+          const output = await interactive(
+            cwd,
+            home,
+            bin,
+            [
+              ["YOUR YEAR IN AI", " " + "\x1b[C".repeat(5)],
+              ["YEAR IN REVIEW", "rows=" + rows],
+              ["YEAR IN REVIEW", " ", 0.2],
+            ],
+            { rows: 50, timeout: 20000 },
+          );
+          expect(terminalState(output)).toEqual({ visible: true, colored: false });
+          const { card } = await replayScreens(output.split("shell-ok")[0] ?? "", rows);
+          expect(card).toContain("$ npx ccusage-recap --year 2024");
+          expect(card).not.toContain("SPACE pause");
+          expect(card.match(/LOCAL LOGS THROUGH/g)).toHaveLength(1);
+          expect(card.includes("DAYS WITH RECORDED ACTIVITY")).toBe(rows >= 30);
+          expect(card.includes("ACTIVE DAYS BY AGENT")).toBe(rows >= 33);
+          expect(card).not.toContain("TOKENS BY MONTH");
+        }),
+      );
+    },
+    25000,
+  );
   function rankingHome(name: string, count: 4 | 6) {
     const home = syntheticEnv(join(cwd, name), path);
     const timestamp = "2024-12-02T12:00:00Z";
@@ -361,7 +391,7 @@ export function analyticsCases(bin: string, cwd: string, path: string) {
       );
       expect(json.ranking).toHaveLength(count);
       expect(json.highlights).toHaveLength(3);
-      const [compact, expanded] = await Promise.all(
+      const [intermediate, expanded] = await Promise.all(
         [height, height + 1].map(async (rows) => {
           const stdout = await interactive(
             cwd,
@@ -375,15 +405,16 @@ export function analyticsCases(bin: string, cwd: string, path: string) {
           return (await replayScreens(playback, rows)).card;
         }),
       );
-      for (const card of [compact, expanded]) {
+      for (const card of [intermediate, expanded]) {
         expect(card).toContain("YEAR IN REVIEW");
         expect(card).toMatch(/2024 +\/ +THE TOKENMAXXER/);
         expect(card).toMatch(/Longest streak +64 days/);
         expect(card).toContain("LOCAL LOGS THROUGH 2024-12-31");
         expect(card).not.toContain("SPACE pause");
       }
-      expect(compact).toContain("06/06");
-      expect(compact).not.toContain("TOKENS BY MONTH");
+      expect(intermediate).toContain("DAYS WITH RECORDED ACTIVITY");
+      expect(rankingRows(intermediate)).toEqual(json.ranking);
+      expect(intermediate).not.toContain("TOKENS BY MONTH");
       const lines = expanded?.split("\n").map((line) => line.trimEnd()) ?? [];
       expect(lines[0]).toMatch(/ccusage-recap 2024 +YEAR IN REVIEW$/);
       expect(lines[height - 1]).toBe(" LOCAL LOGS THROUGH 2024-12-31");
