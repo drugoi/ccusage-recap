@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 import { parseArgs } from "node:util";
-import { InputError, readDaily } from "./input.js";
+import { InputError, Interrupted, readDaily } from "./input.js";
 import { report } from "./report.js";
 import { plain } from "./format.js";
 import { play } from "./playback.js";
-import { canAnimate, terminal } from "./terminal.js";
+import { canAnimate, showScan, terminal } from "./terminal.js";
 try {
   const { values: o } = parseArgs({
     options: {
@@ -29,12 +29,15 @@ try {
     year === now.getFullYear() ? new Intl.DateTimeFormat("sv-SE").format(now) : year + "-12-31";
 
   const period = { year, end };
-  const stats = report(readDaily(Boolean(o.stdin), period), period);
+  const stop = !o.json && !o.static && !o.stdin && canAnimate() ? showScan() : undefined;
+  const records = await readDaily(Boolean(o.stdin), period).finally(stop);
+  const stats = report(records, period);
   if (o.json) console.log(JSON.stringify(stats.json, null, 2));
   else if (!stats.insights) console.log("No recorded usage in " + year);
   else if (o.static || o.stdin || !canAnimate()) console.log(plain(stats));
   else play(stats, terminal);
 } catch (e) {
+  if (e instanceof Interrupted) process.exit(e.status);
   const message =
     e instanceof InputError
       ? e.message

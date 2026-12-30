@@ -88,3 +88,20 @@ export const terminal: Display = {
     };
   },
 };
+
+export function showScan() {
+  const spinner = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏";
+  let frame = 0;
+  let timer = setTimeout(tick, 300);
+  function tick() {
+    if (!fits()) return clear();
+    out.write("\r" + spinner[frame++ % spinner.length] + " Scanning local usage logs…");
+    timer = setTimeout(tick, 90);
+  }
+  function clear() {
+    clearTimeout(timer);
+    if (frame) out.write("\r\x1b[2K");
+    frame = 0;
+  }
+  return clear;
+}

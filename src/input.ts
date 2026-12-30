@@ -1,18 +1,42 @@
 import { createRequire } from "node:module";
-import { execFileSync } from "node:child_process";
-
+import { spawn, spawnSync, type ChildProcess } from "node:child_process";
+import { once } from "node:events";
+import { join } from "node:path";
 import { readFileSync } from "node:fs";
 
 import type { Period, DailyRecord } from "./report.js";
 export class InputError extends Error {}
-
-export function readDaily(stdin: boolean, period: Period) {
-  return parseDaily(stdin ? readFileSync(0, "utf8") : localDaily(period), period);
+export class Interrupted extends Error {
+  constructor(readonly status: number) {
+    super();
+  }
 }
 
-function localDaily({ year, end }: Period) {
+const maxBuffer = 128 * 1024 * 1024;
+
+function stopScan(child: ChildProcess) {
+  if (!child.pid || child.exitCode !== null || child.signalCode !== null) return;
+  // ccusage is a Node launcher with a native subprocess. Stop both.
+  if (process.platform === "win32") {
+    const taskkill = join(process.env.SystemRoot ?? "C:\\Windows", "System32", "taskkill.exe");
+    spawnSync(taskkill, ["/pid", String(child.pid), "/T", "/F"], { stdio: "ignore" });
+    child.kill();
+  } else {
+    try {
+      process.kill(-child.pid, "SIGKILL");
+    } catch {
+      // The process group may have already exited.
+    }
+  }
+}
+
+export async function readDaily(stdin: boolean, period: Period) {
+  return parseDaily(stdin ? readFileSync(0, "utf8") : await localDaily(period), period);
+}
+
+async function localDaily({ year, end }: Period) {
   try {
-    return execFileSync(
+    const child = spawn(
       process.execPath,
       [
         createRequire(import.meta.url).resolve("ccusage/src/cli.js"),
@@ -29,12 +53,39 @@ function localDaily({ year, end }: Period) {
         Intl.DateTimeFormat().resolvedOptions().timeZone,
       ],
       {
-        encoding: "utf8",
-        maxBuffer: 128 * 1024 * 1024,
+        detached: process.platform !== "win32",
         stdio: ["ignore", "pipe", "ignore"],
       },
     );
-  } catch {
+    const signals = ["SIGINT", "SIGTERM", "SIGHUP"] as const;
+    let interrupted: Interrupted | undefined;
+    let stopping = false;
+    const stop = () => {
+      if (!stopping) stopScan(child);
+      stopping = true;
+    };
+    const cancel = (signal: (typeof signals)[number]) => {
+      interrupted ??= new Interrupted({ SIGINT: 130, SIGTERM: 143, SIGHUP: 129 }[signal]);
+      stop();
+    };
+    for (const signal of signals) process.on(signal, cancel);
+    try {
+      const chunks: Buffer[] = [];
+      let size = 0;
+      child.stdout.on("data", (chunk: Buffer) => {
+        size += chunk.length;
+        if (size > maxBuffer) stop();
+        else chunks.push(chunk);
+      });
+      const [code] = await once(child, "close");
+      if (interrupted) throw interrupted;
+      if (code !== 0 || size > maxBuffer) throw new Error();
+      return Buffer.concat(chunks).toString();
+    } finally {
+      for (const signal of signals) process.off(signal, cancel);
+    }
+  } catch (error) {
+    if (error instanceof Interrupted) throw error;
     throw new InputError(
       "ccusage failed. Reinstall ccusage-recap with optional dependencies or use --stdin.",
     );

@@ -13,7 +13,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
-import { test, expect, afterAll, beforeAll } from "vitest";
+import { onTestFinished, test, expect, afterAll, beforeAll } from "vitest";
 import { titleCases } from "./title-cases.js";
 
 import { syntheticHome, plainTerminal, interactive, terminalState } from "./terminal.js";
@@ -77,6 +77,11 @@ const ptyTest = test.skipIf(!["linux", "darwin"].includes(process.platform));
 ptyTest(
   "prints plain text immediately without interaction or motion",
   () => {
+    // Keep the real installed launcher, but make every opt-out outlast the loading delay.
+    const launcher = readFileSync(join(cwd, "node_modules/ccusage/src/cli.js"), "utf8");
+    scanLauncher(
+      "await new Promise(resolve => setTimeout(resolve, 450));\n" + launcher.replace(/^#!.*/, ""),
+    );
     const local = syntheticHome(env, cwd);
     const command = "./node_modules/.bin/ccusage-recap --year 2024";
     for (const [flags, size, extra] of [
@@ -99,12 +104,10 @@ ptyTest(
       expect(output).toMatch(/codex on 1 of 1 active day$/m);
       expect(output).not.toContain("\x1b");
     }
-    const json = plainTerminal(
-      cwd,
-      { ...local, NO_COLOR: "1" },
-      `stty rows 25 cols 76 && ${command} --static --json`,
-    );
-    expect(JSON.parse(json)).toMatchObject({ total: 15 });
+    for (const flags of ["--json", "--static --json"]) {
+      const json = plainTerminal(cwd, local, `stty rows 25 cols 76 && ${command} ${flags}`);
+      expect(JSON.parse(json)).toMatchObject({ total: 15 });
+    }
   },
   30000,
 );
@@ -423,4 +426,97 @@ test("offline local usage matches the installed ccusage combined daily export", 
   expect(recap).toMatch(/Tokens +17/);
   expect(recap).toContain("claude on 1 of 1 active day");
   expect(readdirSync(home, { recursive: true })).toEqual(files);
+});
+
+function scanLauncher(source: string) {
+  const launcher = join(cwd, "node_modules/ccusage/src/cli.js");
+  const backup = launcher + ".original";
+  renameSync(launcher, backup);
+  onTestFinished(() => renameSync(backup, launcher));
+  writeFileSync(launcher, source);
+}
+
+ptyTest(
+  "animates a slow local scan and clears it before playback",
+  async () => {
+    scanLauncher(`
+      console.error("${privateMarker}");
+      setTimeout(() => console.log(${JSON.stringify(fixture("daily.json"))}), 850);
+    `);
+    const output = await interactive(cwd, env, bin, [["YOUR YEAR IN AI", "q"]]);
+    const intro = output.slice(0, output.indexOf("YOUR YEAR IN AI"));
+    expect(intro).toMatch(/⠋ Scanning local usage logs…\r.*⠙ Scanning local usage logs…/s);
+    expect(intro.lastIndexOf("\x1b[2K")).toBeGreaterThan(intro.lastIndexOf("Scanning"));
+    expect(output).not.toContain(privateMarker);
+    expect(output).not.toContain(cwd);
+    expectRestored(output);
+  },
+  10000,
+);
+
+ptyTest.each([
+  ["SIGINT", 130],
+  ["SIGTERM", 143],
+  ["SIGHUP", 129],
+] as const)(
+  "clears the scan and stops the launcher and native child on %s",
+  async (signal, status) => {
+    scanLauncher(`
+      import { spawn } from "node:child_process";
+      import { writeFileSync } from "node:fs";
+      const native = spawn(process.execPath, ["-e", "setTimeout(() => {}, 3000)"], {stdio:"inherit"});
+      writeFileSync("scan-pids", process.pid + "," + native.pid);
+    `);
+    const output = await interactive(
+      cwd,
+      env,
+      bin,
+      [["Scanning local usage", signal]],
+      25,
+      2000,
+      status,
+    );
+    expect(output).toContain("\r\x1b[2Kshell-ok");
+    expect(output).not.toContain("ccusage failed");
+    expectRestored(output);
+    for (const pid of readFileSync(join(cwd, "scan-pids"), "utf8").split(",")) {
+      expect(() => process.kill(Number(pid), 0)).toThrow(/ESRCH/);
+    }
+  },
+);
+
+ptyTest("a fast scan never paints or clears a loading line", () => {
+  scanLauncher("console.log('{\"daily\":[]}')");
+  const output = plainTerminal(
+    cwd,
+    env,
+    "stty rows 25 cols 76 && ./node_modules/.bin/ccusage-recap --year 2024",
+  );
+  expect(output.trim()).toBe("No recorded usage in 2024");
+});
+
+ptyTest.each([
+  [0, "No recorded usage in 2024"],
+  [1, "ccusage-recap: ccusage failed"],
+] as const)("clears a slow scan before reporting status %i", async (status, message) => {
+  scanLauncher(`
+    setTimeout(() => {
+      console.error("${privateMarker}");
+      console.log('{"daily":[]}');
+      process.exitCode = ${status};
+    }, 550);
+  `);
+  const output = await interactive(cwd, env, bin, [], 25, 6000, status);
+  expect(output).toContain("Scanning local usage logs…\r\x1b[2K" + message);
+  expect(output).not.toContain(privateMarker);
+  expectRestored(output);
+});
+
+ptyTest("resizing to a narrow terminal stops loading and prints the plain recap", async () => {
+  scanLauncher(`setTimeout(() => console.log(${JSON.stringify(fixture("daily.json"))}), 800);`);
+  const output = await interactive(cwd, env, bin, [["Scanning local usage", "resize"]]);
+  const after = output.slice(output.indexOf("\x1b[2K") + 4);
+  expect(after).not.toContain("\x1b");
+  expect(after).toContain("Tokens  105");
+  expectRestored(output);
 });

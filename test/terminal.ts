@@ -59,7 +59,7 @@ def resize(rows, cols):
 resize(int(sys.argv[1]), 76)
 before = termios.tcgetattr(slave)
 tty = dict(stdin=slave, stdout=slave, stderr=slave)
-with subprocess.Popen(sys.argv[2:], **tty) as child:
+with subprocess.Popen(sys.argv[3:], **tty) as child:
     while child.poll() is None:
         ready, _, _ = select.select([master, 0], [], [], 0.1)
         if master in ready:
@@ -73,8 +73,8 @@ with subprocess.Popen(sys.argv[2:], **tty) as child:
                 child.send_signal(getattr(signal, data.decode()))
             else:
                 os.write(master, data)
-    if child.returncode:
-        sys.exit(child.returncode)
+    if child.returncode != int(sys.argv[2]):
+        sys.exit("Unexpected CLI status " + str(child.returncode))
 if termios.tcgetattr(slave) != before:
     sys.exit("terminal mode changed")
 os.write(master, b"shell-ok\n")
@@ -90,13 +90,18 @@ export function interactive(
   steps: [visible: string, input: string, delaySeconds?: number][],
   rows = 25,
   timeout = steps.length !== 1 ? 45000 : 6000,
+  expectedStatus = 0,
 ) {
   return new Promise<string>((resolve, reject) => {
-    const child = spawn("python3", ["-c", bridge, String(rows), bin, "--year", "2024"], {
-      cwd,
-      env,
-      timeout,
-    });
+    const child = spawn(
+      "python3",
+      ["-c", bridge, String(rows), String(expectedStatus), bin, "--year", "2024"],
+      {
+        cwd,
+        env,
+        timeout,
+      },
+    );
     let text = "",
       offset = 0;
     let pending: NodeJS.Timeout | undefined;
