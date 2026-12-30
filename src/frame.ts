@@ -56,3 +56,4 @@ export function canvas({ width, height }: Viewport, t: number) {
   }
   return { put, mid, type, bar, wipe, frame: a };
 }
+export const wipeSeconds = 0.18;

@@ -1,8 +1,9 @@
 import { summary } from "./final-card.js";
+import { companions } from "./companions.js";
 import type { ActiveReport } from "./report.js";
-import { at, canvas, clamp, ease } from "./frame.js";
+import { at, canvas, clamp, ease, wipeSeconds } from "./frame.js";
 import type { Frame, Screen, Viewport } from "./frame.js";
-import { agentsChart, calendarChart, calendarCutoff, monthsChart } from "./charts.js";
+import { calendarChart, calendarCutoff, monthsChart } from "./charts.js";
 import { dayCount, captions, months, fmt, pct, label } from "./format.js";
 const digits = [
   "75557",
@@ -82,26 +83,6 @@ const evolution: Draw = (screen, report, t) => {
       "text",
     );
 };
-const pageSize = 5;
-const timelineSeconds = 3.12;
-const pageSeconds = 1.5;
-const pageCount = (count: number) => Math.ceil(count / pageSize);
-const companions: Draw = (screen, report, t) => {
-  const { mid, type } = screen;
-  const { timeline } = report.insights;
-  const { leader } = captions(report);
-  const n = Math.min(timeline.length, Math.floor(timeline.length * clamp(t / timelineSeconds)) + 1);
-  const current = at(timeline, n - 1);
-  mid(4, "ACTIVE DAYS BY AGENT    /    THROUGH " + label(current.date), "text");
-  // Advance pages only once the ranking has settled, including last-day arrivals.
-  const pages = pageCount(current.leaders.length);
-  const page = Math.max(0, Math.min(pages - 1, Math.floor((t - timelineSeconds) / pageSeconds)));
-  if (pages > 1) mid(5, "PAGE " + (page + 1) + "/" + pages, "muted");
-  const leaders = current.leaders.slice(page * pageSize, (page + 1) * pageSize);
-  agentsChart(screen, report, leaders, { y: 7, gap: current.leaders.length > 4 ? 1 : 2 });
-  mid(19, dayCount(current.multi) + " with more than one agent", "text");
-  if (n === timeline.length) type(21, leader, timelineSeconds, "mint");
-};
 const personality: Draw = ({ put, mid, type }, report, t) => {
   const { title, personality } = report.json;
   const rocket = [
@@ -146,8 +127,8 @@ const definitions: readonly {
   {
     id: "companions",
     heading: "YOUR COMPANIONS",
-    duration: (report) => 4.8 + (pageCount(report.json.ranking.length) - 1) * pageSeconds,
-    draw: companions,
+    duration: (report) => companions(report).duration,
+    draw: (screen, report, t) => companions(report).draw(screen, t),
   },
   { id: "personality", heading: "YOUR PERSONALITY", duration: 3.8, draw: personality },
   { id: "summary", heading: "YEAR IN REVIEW", duration: 4.9, draw: summary },
@@ -192,7 +173,8 @@ export const scenes: readonly Scene[] = definitions.map(
       put(1, height - 1, "LOCAL LOGS THROUGH " + report.json.end, "dim");
       if (fraction < 1) put(width - 25, height - 1, "SPACE pause   ← →   Q", "dim");
       draw(screen, report, t);
-      if (index < count - 1 && duration - t < 0.18) screen.wipe(1 - (duration - t) / 0.18);
+      if (index < count - 1 && duration - t < wipeSeconds)
+        screen.wipe(1 - (duration - t) / wipeSeconds);
       return screen.frame;
     },
   }),

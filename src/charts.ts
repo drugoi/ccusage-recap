@@ -65,24 +65,34 @@ export function monthsChart(
   });
 }
 
-export function agentsChart(
-  { put, bar }: Screen,
-  { json: { ranking } }: ActiveReport,
-  leaders: ActiveReport["json"]["ranking"],
-  { y: top, gap }: Layout,
-) {
-  // Keep one scale across pages, reserving a space after the longest identifier.
+type Ranking = ActiveReport["json"]["ranking"];
+const agentColors = ["mint", "orange", "violet", "gold"] as const;
+
+export function prepareAgentsChart({ json: { ranking } }: ActiveReport) {
   const start = ranking.reduce((x, [name]) => Math.max(x, 4 + name.length + 1), 20);
   const width = 64 - start;
-  leaders.forEach(([name, num], r) => {
-    const y = top + r * (1 + gap),
-      c = at(
-        ["mint", "orange", "violet", "gold"] as const,
-        ranking.findIndex((x) => x[0] === name) % 4,
-      );
-    put(4, y, name, c);
-    put(start, y, "·".repeat(width), "track");
-    bar(start, y, Math.max(0.15, (width * num) / at(ranking, 0)[1]), c);
-    put(66, y, String(num).padStart(3), "text");
-  });
+  const max = at(ranking, 0)[1];
+  const colors = new Map(
+    ranking.map(([name], i) => [name, at(agentColors, i % agentColors.length)]),
+  );
+  return ({ put, bar }: Screen, leaders: Ranking, { y: top, gap }: Layout) => {
+    leaders.forEach(([name, num], r) => {
+      const y = top + r * (1 + gap);
+      const c = colors.get(name);
+      if (!c) throw Error("Unknown agent in ranking");
+      put(4, y, name, c);
+      put(start, y, "·".repeat(width), "track");
+      bar(start, y, Math.max(0.15, (width * num) / max), c);
+      put(66, y, String(num).padStart(3), "text");
+    });
+  };
+}
+
+export function agentsChart(
+  screen: Screen,
+  report: ActiveReport,
+  leaders: Ranking,
+  layout: Layout,
+) {
+  prepareAgentsChart(report)(screen, leaders, layout);
 }
