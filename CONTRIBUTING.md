@@ -56,7 +56,7 @@ The installed tests use npm to install a local tarball into a temporary director
 <details>
 <summary>Fixture history and installed CLI checks</summary>
 
-The synthetic 2024 text and JSON fixtures started with the JavaScript prototype at `14d64fe`. They now include singular day labels and award fields. The JSON fixture keeps only active dates for readability. When upgrading ccusage, check its launcher and combined daily JSON schema.
+The synthetic 2024 text and JSON fixtures started with the JavaScript prototype at `14d64fe`. They now include singular day labels and award fields. The JSON fixture keeps only active dates for readability. When upgrading ccusage, check its launcher, Windows binary path and combined daily JSON schema. On Windows, recap starts the native scanner directly so cancellation never depends on a launcher staying alive. The Windows CI job checks the installed binary and cancellation with a synthetic scanner.
 
 ### Check the installed CLI
 

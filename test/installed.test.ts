@@ -2,6 +2,7 @@ import { analyticsCases } from "./analytics-cases.js";
 import { stripVTControlCharacters } from "node:util";
 import { execFileSync, spawnSync } from "node:child_process";
 import {
+  copyFileSync,
   renameSync,
   readdirSync,
   symlinkSync,
@@ -30,7 +31,13 @@ const env = {
   PATH: dirname(process.env.RECAP_NODE || process.execPath) + ":" + process.env.PATH,
 };
 beforeAll(() => {
-  const archive = execFileSync("npm", ["pack", "--silent", "--pack-destination", cwd], {
+  // npm.cmd cannot be launched by execFileSync without a shell.
+  const windows = process.platform === "win32";
+  const npm = windows ? process.execPath : "npm";
+  const prefix = windows
+    ? [join(dirname(process.execPath), "node_modules/npm/bin/npm-cli.js")]
+    : [];
+  const archive = execFileSync(npm, [...prefix, "pack", "--silent", "--pack-destination", cwd], {
     encoding: "utf8",
   })
     .trim()
@@ -38,8 +45,8 @@ beforeAll(() => {
     .pop();
   if (!archive) throw Error("No packed archive");
   execFileSync(
-    "npm",
-    ["install", "--ignore-scripts", "--no-audit", "--no-fund", join(cwd, archive)],
+    npm,
+    [...prefix, "install", "--ignore-scripts", "--no-audit", "--no-fund", join(cwd, archive)],
     { cwd },
   );
 }, 60000);
@@ -482,6 +489,64 @@ ptyTest.each([
     }
   },
 );
+
+test.runIf(process.platform === "win32")(
+  "Windows scanner reads the installed native package",
+  () => {
+    const local = syntheticHome({ SystemRoot: process.env.SystemRoot, TZ: "UTC" }, cwd);
+    const result = execFileSync(
+      process.execPath,
+      [join(cwd, "node_modules/ccusage-recap/dist/cli.js"), "--year", "2024", "--json"],
+      { cwd, env: { ...local, USERPROFILE: local.HOME }, encoding: "utf8" },
+    );
+    expect(JSON.parse(result)).toMatchObject({ total: 15 });
+  },
+);
+
+test("Windows scanner stays a direct child and stops on Ctrl+Break", () => {
+  // Shadow the optional binary in this temporary install. Node runs the
+  // fixture named "daily" using the same arguments as the real executable.
+  const dir = join(cwd, "node_modules/ccusage/node_modules/@ccusage/ccusage-win32-" + process.arch);
+  mkdirSync(join(dir, "bin"), { recursive: true });
+  onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
+  const exe = join(dir, "bin/ccusage.exe");
+  if (process.platform === "win32") copyFileSync(process.execPath, exe);
+  else symlinkSync(process.execPath, exe);
+  scanLauncher(`
+    import { spawn } from "node:child_process";
+    spawn(process.execPath, ["daily"], { stdio: "inherit" });
+    process.exit(0);
+  `);
+  writeFileSync(
+    join(cwd, "daily"),
+    `
+    require("node:fs").writeFileSync("scanner", process.pid + "," + process.ppid);
+    setTimeout(() => {}, 6000);
+  `,
+  );
+  writeFileSync(
+    join(cwd, "interrupt.cjs"),
+    `
+    if (process.platform !== "win32") Object.defineProperty(process, "platform", { value: "win32" });
+    const timer = setInterval(() => {
+      if (!require("node:fs").existsSync("scanner")) return;
+      clearInterval(timer);
+      setTimeout(() => process.emit("SIGBREAK", "SIGBREAK"), 200);
+    }, 20);
+    timer.unref();
+  `,
+  );
+  const cli = join(cwd, "node_modules/ccusage-recap/dist/cli.js");
+  const run = spawnSync(process.execPath, ["--require", "./interrupt.cjs", cli, "--static"], {
+    cwd,
+    timeout: 4000,
+    encoding: "utf8",
+  });
+  expect(run.status, run.stderr).toBe(149);
+  const [pid, parent] = readFileSync(join(cwd, "scanner"), "utf8").split(",").map(Number);
+  expect(parent).toBe(run.pid);
+  expect(() => process.kill(Number(pid), 0)).toThrow(/ESRCH/);
+});
 
 ptyTest("clears a slow scan on a simulated Windows Ctrl+Break event", async () => {
   scanLauncher("setTimeout(() => {}, 3000)");

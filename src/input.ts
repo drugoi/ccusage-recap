@@ -16,7 +16,7 @@ const maxBuffer = 128 * 1024 * 1024;
 
 function stopScan(child: ChildProcess) {
   if (!child.pid) return;
-  // ccusage is a Node launcher with a native subprocess. Stop both.
+  // On Windows the child is the scanner itself. Never target a stale PID.
   if (process.platform === "win32") {
     if (child.exitCode !== null || child.signalCode !== null) return;
     const taskkill = join(process.env.SystemRoot ?? "C:\\Windows", "System32", "taskkill.exe");
@@ -38,10 +38,17 @@ export async function readDaily(stdin: boolean, period: Period) {
 
 async function localDaily({ year, end }: Period) {
   try {
+    const launcher = createRequire(import.meta.url).resolve("ccusage/src/cli.js");
+    // Windows cannot address a process group after its launcher exits.
+    // Resolve the same optional binary from ccusage's own dependency tree.
+    const windows = process.platform === "win32";
+    const command = windows
+      ? createRequire(launcher).resolve(`@ccusage/ccusage-win32-${process.arch}/bin/ccusage.exe`)
+      : process.execPath;
     const child = spawn(
-      process.execPath,
+      command,
       [
-        createRequire(import.meta.url).resolve("ccusage/src/cli.js"),
+        ...(windows ? [] : [launcher]),
         "daily",
         "--by-agent",
         "--offline",
@@ -55,7 +62,7 @@ async function localDaily({ year, end }: Period) {
         Intl.DateTimeFormat().resolvedOptions().timeZone,
       ],
       {
-        detached: process.platform !== "win32",
+        detached: !windows,
         stdio: ["ignore", "pipe", "ignore"],
       },
     );
