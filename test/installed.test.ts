@@ -2,7 +2,7 @@ import { analyticsCases } from "./analytics-cases.js";
 import { stripVTControlCharacters } from "node:util";
 import { execFileSync, spawnSync } from "node:child_process";
 import {
-  copyFileSync,
+  existsSync,
   renameSync,
   readdirSync,
   symlinkSync,
@@ -503,22 +503,40 @@ test.runIf(process.platform === "win32")(
   },
 );
 
+test.each([
+  '{ errorMessage: "missing native package at private-path" }',
+  `{ command: "node", args: ["-e", "require('node:fs').writeFileSync('unexpected-launch', '1')"] }`,
+])("Windows scanner fails closed on an unusable resolver result %s", (result) => {
+  scanLauncher(`export function resolveCliRuntime() { return ${result}; }`);
+  const cli = join(cwd, "node_modules/ccusage-recap/dist/cli.js");
+  writeFileSync(
+    join(cwd, "windows.cjs"),
+    `
+    Object.defineProperty(process, "platform", { value: "win32" });
+  `,
+  );
+  const run = spawnSync(process.execPath, ["--require", "./windows.cjs", cli, "--static"], {
+    cwd,
+    timeout: 4000,
+    encoding: "utf8",
+  });
+  expect(run.status).toBe(1);
+  expect(run.stdout).toBe("");
+  expect(existsSync(join(cwd, "unexpected-launch"))).toBe(false);
+  expect(run.stderr.trim()).toBe(
+    "ccusage-recap: ccusage failed. Reinstall ccusage-recap with optional dependencies or use --stdin.",
+  );
+});
+
 test("Windows scanner stays a direct child and stops on Ctrl+Break", () => {
-  // Shadow the optional binary in this temporary install. Node runs the
-  // fixture named "daily" using the same arguments as the real executable.
-  const dir = join(cwd, "node_modules/ccusage/node_modules/@ccusage/ccusage-win32-" + process.arch);
-  mkdirSync(join(dir, "bin"), { recursive: true });
-  onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
-  const exe = join(dir, "bin/ccusage.exe");
-  if (process.platform === "win32") copyFileSync(process.execPath, exe);
-  else symlinkSync(process.execPath, exe);
   scanLauncher(`
-    import { spawn } from "node:child_process";
-    spawn(process.execPath, ["daily"], { stdio: "inherit" });
-    process.exit(0);
+    export function resolveCliRuntime({ argv }) {
+      if (!argv.includes("--offline") || argv[0] !== "daily") throw Error("unexpected arguments");
+      return { command: process.execPath, args: ["scanner.cjs", ...argv] };
+    }
   `);
   writeFileSync(
-    join(cwd, "daily"),
+    join(cwd, "scanner.cjs"),
     `
     require("node:fs").writeFileSync("scanner", process.pid + "," + process.ppid);
     setTimeout(() => {}, 6000);

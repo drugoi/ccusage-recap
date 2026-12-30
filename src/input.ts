@@ -1,7 +1,8 @@
 import { createRequire } from "node:module";
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { once } from "node:events";
-import { join } from "node:path";
+import { isAbsolute, join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { readFileSync } from "node:fs";
 
 import type { Period, DailyRecord } from "./report.js";
@@ -36,36 +37,44 @@ export async function readDaily(stdin: boolean, period: Period) {
   return parseDaily(stdin ? readFileSync(0, "utf8") : await localDaily(period), period);
 }
 
+async function scanCommand(argv: string[]) {
+  const launcher = createRequire(import.meta.url).resolve("ccusage/src/cli.js");
+  if (process.platform !== "win32") return { command: process.execPath, args: [launcher, ...argv] };
+
+  // Let the pinned ccusage launcher select its binary, but own the scanner
+  // process directly so cancellation never depends on a surviving wrapper.
+  const { resolveCliRuntime } = await import(pathToFileURL(launcher).href);
+  const runtime: unknown = resolveCliRuntime({ argv });
+  if (
+    !record(runtime) ||
+    typeof runtime.command !== "string" ||
+    !isAbsolute(runtime.command) ||
+    !Array.isArray(runtime.args) ||
+    !runtime.args.every((arg) => typeof arg === "string")
+  )
+    throw new Error("Could not resolve the ccusage scanner");
+  return { command: runtime.command, args: runtime.args };
+}
+
 async function localDaily({ year, end }: Period) {
   try {
-    const launcher = createRequire(import.meta.url).resolve("ccusage/src/cli.js");
-    // Windows cannot address a process group after its launcher exits.
-    // Resolve the same optional binary from ccusage's own dependency tree.
-    const windows = process.platform === "win32";
-    const command = windows
-      ? createRequire(launcher).resolve(`@ccusage/ccusage-win32-${process.arch}/bin/ccusage.exe`)
-      : process.execPath;
-    const child = spawn(
-      command,
-      [
-        ...(windows ? [] : [launcher]),
-        "daily",
-        "--by-agent",
-        "--offline",
-        "--no-cost",
-        "--json",
-        "--since",
-        year + "-01-01",
-        "--until",
-        end,
-        "--timezone",
-        Intl.DateTimeFormat().resolvedOptions().timeZone,
-      ],
-      {
-        detached: !windows,
-        stdio: ["ignore", "pipe", "ignore"],
-      },
-    );
+    const { command, args } = await scanCommand([
+      "daily",
+      "--by-agent",
+      "--offline",
+      "--no-cost",
+      "--json",
+      "--since",
+      year + "-01-01",
+      "--until",
+      end,
+      "--timezone",
+      Intl.DateTimeFormat().resolvedOptions().timeZone,
+    ]);
+    const child = spawn(command, args, {
+      detached: process.platform !== "win32",
+      stdio: ["ignore", "pipe", "ignore"],
+    });
     const signals = ["SIGINT", "SIGTERM", "SIGHUP", "SIGQUIT", "SIGBREAK"] as const;
     let interrupted: Interrupted | undefined;
     let stopping = false;
