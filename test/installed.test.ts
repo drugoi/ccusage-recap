@@ -2,6 +2,7 @@ import { analyticsCases } from "./analytics-cases.js";
 import { stripVTControlCharacters } from "node:util";
 import { execFileSync, spawnSync } from "node:child_process";
 import {
+  copyFileSync,
   existsSync,
   renameSync,
   readdirSync,
@@ -13,7 +14,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, dirname } from "node:path";
+import { join, dirname, sep } from "node:path";
 import { onTestFinished, test, expect, afterAll, beforeAll } from "vitest";
 import { titleCases } from "./title-cases.js";
 
@@ -30,25 +31,28 @@ const env = {
   TERM: "xterm-256color",
   PATH: dirname(process.env.RECAP_NODE || process.execPath) + ":" + process.env.PATH,
 };
-beforeAll(() => {
+function runNpm(args: string[], directory: string) {
   // npm.cmd cannot be launched by execFileSync without a shell.
   const windows = process.platform === "win32";
   const npm = windows ? process.execPath : "npm";
   const prefix = windows
     ? [join(dirname(process.execPath), "node_modules/npm/bin/npm-cli.js")]
     : [];
-  const archive = execFileSync(npm, [...prefix, "pack", "--silent", "--pack-destination", cwd], {
-    encoding: "utf8",
-  })
+  return execFileSync(npm, [...prefix, ...args], { cwd: directory, encoding: "utf8" });
+}
+
+function pack(directory: string, destination: string) {
+  const archive = runNpm(["pack", "--silent", "--pack-destination", destination], directory)
     .trim()
     .split("\n")
     .pop();
   if (!archive) throw Error("No packed archive");
-  execFileSync(
-    npm,
-    [...prefix, "install", "--ignore-scripts", "--no-audit", "--no-fund", join(cwd, archive)],
-    { cwd },
-  );
+  return join(destination, archive);
+}
+
+beforeAll(() => {
+  const archive = pack(process.cwd(), cwd);
+  runNpm(["install", "--ignore-scripts", "--no-audit", "--no-fund", archive], cwd);
 }, 60000);
 afterAll(() => rmSync(cwd, { recursive: true, force: true }));
 analyticsCases(bin, cwd, env.PATH);
@@ -324,26 +328,53 @@ test("the archive ships only runtime modules and package metadata", () => {
   const files = execFileSync("tar", ["-tzf", archive], { cwd, encoding: "utf8" })
     .trim()
     .split("\n");
+  const modules = readdirSync("dist", { recursive: true, encoding: "utf8" })
+    .filter((file) => file.endsWith(".js"))
+    .map((file) => "package/dist/" + file.replaceAll(sep, "/"));
+  for (const path of modules) {
+    expect(path).not.toMatch(/[/._-](?:tests?|spec|fixtures?|demos?|private)[/._-]/i);
+  }
   expect(files.sort()).toEqual(
-    [
-      "package/LICENSE",
-      "package/README.md",
-      "package/package.json",
-      ...[
-        "awards",
-        "charts",
-        "cli",
-        "format",
-        "frame",
-        "input",
-        "playback",
-        "report",
-        "scenes",
-        "terminal",
-      ].map((name) => "package/dist/" + name + ".js"),
-    ].sort(),
+    ["package/LICENSE", "package/README.md", "package/package.json", ...modules].sort(),
+  );
+  const installed = join(cwd, "node_modules/ccusage-recap");
+  const metadata: { dependencies: unknown } = JSON.parse(
+    readFileSync(join(installed, "package.json"), "utf8"),
+  );
+  expect(metadata).toMatchObject({
+    name: "ccusage-recap",
+    type: "module",
+    engines: { node: ">=20" },
+    bin: { "ccusage-recap": "dist/cli.js" },
+  });
+  expect(metadata.dependencies).toEqual({ ccusage: "20.1.6" });
+  expect(readFileSync(join(installed, "dist/cli.js"), "utf8")).toMatch(
+    /^#!\/usr\/bin\/env node\r?\n/,
   );
 });
+
+test("the archive supports nested ESM imports after a clean build", () => {
+  // Keep the fixture under the project so prepack can resolve the local TypeScript toolchain.
+  const project = mkdtempSync(join(process.cwd(), ".pack-"));
+  onTestFinished(() => rmSync(project, { recursive: true, force: true }));
+  for (const file of ["package.json", "tsconfig.json", "tsconfig.build.json"]) {
+    copyFileSync(file, join(project, file));
+  }
+  mkdirSync(join(project, "src/nested/runtime"), { recursive: true });
+  writeFileSync(join(project, "src/cli.ts"), 'import "./nested/runtime/value.js";');
+  writeFileSync(join(project, "src/nested/runtime/value.ts"), 'console.log("loaded");');
+  mkdirSync(join(project, "dist/nested"), { recursive: true });
+  writeFileSync(join(project, "dist/nested/stale.js"), "");
+
+  const archive = pack(project, project);
+  execFileSync("tar", ["-xzf", archive], { cwd: project });
+  expect(existsSync(join(project, "package/dist/nested/stale.js"))).toBe(false);
+  const output = execFileSync(process.env.RECAP_NODE || process.execPath, ["package/dist/cli.js"], {
+    cwd: project,
+    encoding: "utf8",
+  });
+  expect(output.trim()).toBe("loaded");
+}, 15000);
 
 test("offline local usage matches the installed ccusage combined daily export", () => {
   const home = mkdtempSync(join(cwd, "home-"));
