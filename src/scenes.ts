@@ -19,7 +19,7 @@ const digits = [
 type Draw = (screen: Screen, report: ActiveReport, t: number) => void;
 interface Scene {
   readonly id: string;
-  readonly duration: number;
+  duration(report: ActiveReport): number;
   render(report: ActiveReport, progress: number, viewport: Viewport): Frame;
 }
 const intro: Draw = ({ put, mid, type }, report, t) => {
@@ -81,16 +81,25 @@ const evolution: Draw = (screen, report, t) => {
       "text",
     );
 };
+const pageSize = 5;
+const timelineSeconds = 3.12;
+const pageSeconds = 1.5;
+const pageCount = (count: number) => Math.ceil(count / pageSize);
 const companions: Draw = (screen, report, t) => {
   const { mid, type } = screen;
   const { timeline } = report.insights;
   const { leader } = captions(report);
-  const n = Math.min(timeline.length, Math.floor(timeline.length * clamp(t / 3.12)) + 1);
+  const n = Math.min(timeline.length, Math.floor(timeline.length * clamp(t / timelineSeconds)) + 1);
   const current = at(timeline, n - 1);
   mid(4, "ACTIVE DAYS BY AGENT    /    THROUGH " + label(current.date), "text");
-  agentsChart(screen, report, current.leaders, { y: 7, gap: 2 });
+  // Advance pages only once the ranking has settled, including last-day arrivals.
+  const pages = pageCount(current.leaders.length);
+  const page = Math.max(0, Math.min(pages - 1, Math.floor((t - timelineSeconds) / pageSeconds)));
+  if (pages > 1) mid(5, "PAGE " + (page + 1) + "/" + pages, "muted");
+  const leaders = current.leaders.slice(page * pageSize, (page + 1) * pageSize);
+  agentsChart(screen, report, leaders, { y: 7, gap: current.leaders.length > 4 ? 1 : 2 });
   mid(19, dayCount(current.multi) + " with more than one agent", "text");
-  if (n === timeline.length) type(21, leader, 3.12, "mint");
+  if (n === timeline.length) type(21, leader, timelineSeconds, "mint");
 };
 const personality: Draw = ({ put, mid, type }, report, t) => {
   const { title, personality } = report.json;
@@ -173,8 +182,7 @@ const summary: Draw = (screen, report, t) => {
 export function finalCard(report: ActiveReport): Frame {
   const { year, end, ranking, highlights } = report.json;
   const { width } = viewport;
-  const leaders = ranking.slice(0, 4);
-  const closing = 42 + leaders.length;
+  const closing = 42 + ranking.length;
   const rule = closing + 1 + highlights.length;
   const settled = Infinity;
   const screen = canvas({ width, height: rule + 2 }, settled);
@@ -189,7 +197,7 @@ export function finalCard(report: ActiveReport): Frame {
   calendarChart(screen, report, settled, { y: 15, gap: 0 });
   monthsChart(screen, report, settled, { y: 26, gap: 0 });
   mid(40, "ACTIVE DAYS BY AGENT", "text");
-  agentsChart(screen, report, leaders, { y: 41, gap: 0 });
+  agentsChart(screen, report, ranking, { y: 41, gap: 0 });
   if (highlights.length) achievementRows(screen, report, settled, closing);
   else mid(closing, command(report), "text");
   put(1, rule, "─".repeat(width - 2), "track");
@@ -197,20 +205,33 @@ export function finalCard(report: ActiveReport): Frame {
   return screen.frame;
 }
 
-const definitions: readonly { id: string; heading: string; duration: number; draw: Draw }[] = [
+const definitions: readonly {
+  id: string;
+  heading: string;
+  duration: number | ((report: ActiveReport) => number);
+  draw: Draw;
+}[] = [
   { id: "intro", heading: "YOUR YEAR IN AI", duration: 3.4, draw: intro },
   { id: "rhythm", heading: "YOUR RHYTHM", duration: 4.4, draw: rhythm },
   { id: "evolution", heading: "YOUR EVOLUTION", duration: 4.7, draw: evolution },
-  { id: "companions", heading: "YOUR COMPANIONS", duration: 4.8, draw: companions },
+  {
+    id: "companions",
+    heading: "YOUR COMPANIONS",
+    duration: (report) => 4.8 + (pageCount(report.json.ranking.length) - 1) * pageSeconds,
+    draw: companions,
+  },
   { id: "personality", heading: "YOUR PERSONALITY", duration: 3.8, draw: personality },
   { id: "summary", heading: "YEAR IN REVIEW", duration: 4.9, draw: summary },
 ];
 export const scenes: readonly Scene[] = definitions.map(
-  ({ id, heading, duration, draw }, index) => ({
+  ({ id, heading, duration: seconds, draw }, index) => ({
     id,
-    duration,
+    duration(report) {
+      return typeof seconds === "number" ? seconds : seconds(report);
+    },
     render(report, progress, viewport) {
       const fraction = clamp(progress);
+      const duration = this.duration(report);
       const t = duration * fraction;
       const screen = canvas(viewport, t);
       const { put } = screen;

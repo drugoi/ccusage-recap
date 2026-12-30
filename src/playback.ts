@@ -18,8 +18,9 @@ export function playback(report: ActiveReport, viewport: Viewport) {
   function advance(seconds: number) {
     if (done || paused) return;
     elapsed += seconds;
-    while (elapsed >= at(scenes, index).duration) {
-      const duration = at(scenes, index).duration;
+    while (true) {
+      const duration = at(scenes, index).duration(report);
+      if (elapsed < duration) break;
       if (index === scenes.length - 1) {
         elapsed = duration;
         done = true;
@@ -50,7 +51,7 @@ export function playback(report: ActiveReport, viewport: Viewport) {
   }
   function frame() {
     const scene = at(scenes, index);
-    return scene.render(report, elapsed / scene.duration, viewport);
+    return scene.render(report, elapsed / scene.duration(report), viewport);
   }
   return {
     advance,

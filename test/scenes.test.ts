@@ -171,9 +171,9 @@ test("the final card gathers the figures and all three finished charts", () => {
   );
 });
 
-test("a partial year with five agents and three achievements fills a 52-row card", () => {
+test("a partial year with five agents and three achievements fills a 53-row card", () => {
   const cutoff = { year: 2024, end: "2024-12-03" };
-  const agents = ["codex", "claude", "amp", "gemini", "pi"].map((agent) => ({
+  const agents = ["codex", "claude", "amp", "agent-with-a-long-identifier", "pi"].map((agent) => ({
     agent,
     totalTokens: 1,
   }));
@@ -188,20 +188,21 @@ test("a partial year with five agents and three achievements fills a 52-row card
   const sample = report(parseDaily(JSON.stringify({ daily }), cutoff), cutoff);
   if (!sample.insights) throw Error("Expected activity");
   const lines = cardLines(sample);
-  expect(lines).toHaveLength(52);
+  expect(lines).toHaveLength(53);
   expect(sample.json.highlights).toHaveLength(3);
-  sample.json.highlights.forEach((name, i) => expect(lines[47 + i]).toContain(name));
-  expect(lines.slice(41, 45).map((line) => line.trim().split(" ")[0])).toEqual([
+  sample.json.highlights.forEach((name, i) => expect(lines[48 + i]).toContain(name));
+  expect(lines.slice(41, 46).map((line) => line.trim().split(" ")[0])).toEqual([
     "codex",
     "claude",
     "amp",
-    "gemini",
+    "agent-with-a-long-identifier",
+    "pi",
   ]);
   expect(lines[24]).toMatch(/longest streak +· future$/);
   const calendar = finalCard(sample).slice(17, 24).flat();
   expect(calendar.filter(([color]) => color === "future")).toHaveLength(28);
   expect(calendar.filter(([, glyph]) => glyph === "◆")).toHaveLength(64);
-  expect(lines[51]).toBe(" LOCAL LOGS THROUGH 2024-12-03");
+  expect(lines[52]).toBe(" LOCAL LOGS THROUGH 2024-12-03");
 });
 
 test("the final card shows the command when there are no achievements", () => {

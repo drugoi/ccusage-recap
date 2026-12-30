@@ -103,7 +103,7 @@ export function report(rows: readonly DailyRecord[], { year, end }: Period): Rep
       if (++run > (streak?.days ?? 0)) streak = { days: run, start: runStart, end: date };
       if (agents.length > 1) multi++;
     }
-    timeline.push({ date, active: days, multi, leaders: ranking.slice(0, 4) });
+    timeline.push({ date, active: days, multi, leaders: ranking });
   }
 
   const max = Math.max(...sums),

@@ -6,6 +6,14 @@ import { stripVTControlCharacters } from "node:util";
 import { interactive } from "./terminal.js";
 import { test, expect } from "vitest";
 
+function rankingRows(screen = "") {
+  const chart = screen.split("ACTIVE DAYS BY AGENT")[1] ?? "";
+  return Array.from(chart.matchAll(/^ +([\w-]+) +[█▏▎▍▌▋▊▉]+·* +(\d+) *$/gm), ([, name, count]) => [
+    name,
+    Number(count),
+  ]);
+}
+
 function write(file: string, ...records: unknown[]) {
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, records.map((r) => JSON.stringify(r)).join("\n") + "\n");
@@ -17,6 +25,19 @@ function writeAmp(dir: string, timestamp: string) {
     id,
     usageLedger: { events: [{ id: "1", timestamp, model, tokens: { input: 10, output: 0 } }] },
   });
+}
+function writePi(dir: string, timestamp: string) {
+  write(
+    join(dir, "sessions/project/test.jsonl"),
+    { type: "session", version: 3, id: "test", timestamp, cwd: "/example" },
+    {
+      type: "message",
+      id: "1",
+      parentId: null,
+      timestamp,
+      message: { role: "assistant", model: "gpt-5", usage: { input: 10, output: 0 } },
+    },
+  );
 }
 function claude(timestamp: string, tokens: number, cached = 0) {
   return {
@@ -235,62 +256,110 @@ export function analyticsCases(bin: string, cwd: string, path: string) {
     },
     15000,
   );
-  terminalTest(
-    "a 52-row final card replaces the compact summary only when it fits",
-    async () => {
-      const home = syntheticEnv(join(cwd, "tall-card"), path);
-      const timestamp = "2024-12-02T12:00:00Z";
-      const model = "gpt-5";
-      write(
-        join(home.CLAUDE_CONFIG_DIR, "projects/-test/log.jsonl"),
-        claude("2024-01-01T12:00:00Z", 100_000_000),
-        ...Array.from({ length: 64 }, (_, i) =>
-          claude(new Date(Date.UTC(2024, 9, 1 + i, 12)).toISOString(), 1_100_000_000),
-        ),
-      );
-      write(
-        join(home.CODEX_HOME, "sessions/2024/12/02/rollout-2024-12-02-test.jsonl"),
-        { type: "session_meta", timestamp, payload: { id: "codex" } },
-        { type: "turn_context", timestamp, payload: { model } },
-        {
-          type: "event_msg",
-          timestamp,
-          payload: {
-            type: "token_count",
-            info: {
-              last_token_usage: {
-                input_tokens: 10,
-                cached_input_tokens: 0,
-                output_tokens: 0,
-                total_tokens: 10,
-              },
+  function rankingHome(name: string, count: 4 | 6) {
+    const home = syntheticEnv(join(cwd, name), path);
+    const timestamp = "2024-12-02T12:00:00Z";
+    const model = "gpt-5";
+    write(
+      join(home.CLAUDE_CONFIG_DIR, "projects/-test/log.jsonl"),
+      claude("2024-01-01T12:00:00Z", 100_000_000),
+      ...Array.from({ length: 64 }, (_, i) =>
+        claude(new Date(Date.UTC(2024, 9, 1 + i, 12)).toISOString(), 1_100_000_000),
+      ),
+    );
+    write(
+      join(home.CODEX_HOME, "sessions/2024/12/02/rollout-2024-12-02-test.jsonl"),
+      { type: "session_meta", timestamp, payload: { id: "codex" } },
+      { type: "turn_context", timestamp, payload: { model } },
+      {
+        type: "event_msg",
+        timestamp,
+        payload: {
+          type: "token_count",
+          info: {
+            last_token_usage: {
+              input_tokens: 10,
+              cached_input_tokens: 0,
+              output_tokens: 0,
+              total_tokens: 10,
             },
           },
         },
-      );
-      write(
-        join(home.GEMINI_DATA_DIR, "tmp/project/chats/session-2024-12-02T12-00-aaaa1111.json"),
+      },
+    );
+    write(join(home.GEMINI_DATA_DIR, "tmp/project/chats/session-2024-12-02T12-00-aaaa1111.json"), {
+      sessionId: "session",
+      messages: [
         {
-          sessionId: "session",
-          messages: [
-            {
-              id: "1",
-              type: "gemini",
-              model: "gemini-2.5-pro",
-              timestamp,
-              tokens: { input: 10, output: 0, total: 10 },
-            },
-          ],
+          id: "1",
+          type: "gemini",
+          model: "gemini-2.5-pro",
+          timestamp,
+          tokens: { input: 10, output: 0, total: 10 },
         },
+      ],
+    });
+    writeAmp(home.AMP_DATA_DIR, timestamp);
+    if (count === 6) {
+      writePi(home.PI_AGENT_DIR, "2024-12-31T12:00:00Z");
+      const created = Date.parse(timestamp);
+      write(join(home.HOME, ".local/share/opencode/storage/message/demo/msg1.json"), {
+        id: "msg1",
+        sessionID: "demo",
+        role: "assistant",
+        modelID: model,
+        providerID: "openai",
+        time: { created, completed: created + 100 },
+        tokens: { input: 10, output: 0 },
+      });
+    }
+    return home;
+  }
+
+  terminalTest(
+    "Companions pages the full final ranking at 76×25, including a Dec 31 debut",
+    async () => {
+      const home = rankingHome("paged", 6);
+      const stdout = await interactive(cwd, home, bin, [
+        ["YOUR YEAR IN AI", "\x1b[C".repeat(3)],
+        ["YOUR PERSONALITY", "q"],
+      ]);
+      const { frames } = await replayScreens(stdout);
+      const final = frames.filter(
+        (f) => f.includes("YOUR COMPANIONS") && f.includes("THROUGH DEC 31"),
       );
-      writeAmp(home.AMP_DATA_DIR, timestamp);
+      const first = final.findIndex((f) => f.includes("PAGE 1/2"));
+      const second = final.findIndex((f) => f.includes("PAGE 2/2"));
+      expect(first).toBeGreaterThanOrEqual(0);
+      expect(second).toBeGreaterThan(first);
+      expect(rankingRows(final[first])).toEqual([
+        ["claude", 65],
+        ["amp", 1],
+        ["codex", 1],
+        ["gemini", 1],
+        ["opencode", 1],
+      ]);
+      expect(rankingRows(final[second])).toEqual([["pi", 1]]);
+      expect(final[second]).toContain("1 day with more than one agent");
+      expect(final[second]).toContain("claude on 65 of 66 active days");
+    },
+    15000,
+  );
+
+  terminalTest.each([
+    [4, 52],
+    [6, 54],
+  ] as const)(
+    "the expanded card with %i agents needs %i rows plus a trailing newline",
+    async (count, height) => {
+      const home = rankingHome("tall-card-" + count, count);
       const json: { ranking: [string, number][]; highlights: string[] } = JSON.parse(
         execFileSync(bin, [...year, "--json"], { cwd, env: home, encoding: "utf8" }),
       );
-      expect(json.ranking).toHaveLength(4);
+      expect(json.ranking).toHaveLength(count);
       expect(json.highlights).toHaveLength(3);
       const [compact, expanded] = await Promise.all(
-        [52, 53].map(async (rows) => {
+        [height, height + 1].map(async (rows) => {
           const stdout = await interactive(
             cwd,
             home,
@@ -315,12 +384,11 @@ export function analyticsCases(bin: string, cwd: string, path: string) {
       expect(compact).not.toContain("TOKENS BY MONTH");
       const lines = expanded?.split("\n").map((line) => line.trimEnd()) ?? [];
       expect(lines[0]).toMatch(/ccusage-recap 2024 +YEAR IN REVIEW$/);
-      expect(lines[51]).toBe(" LOCAL LOGS THROUGH 2024-12-31");
+      expect(lines[height - 1]).toBe(" LOCAL LOGS THROUGH 2024-12-31");
       expect(expanded).toMatch(/DAYS WITH RECORDED ACTIVITY.*Mon +▪/s);
       expect(expanded).toMatch(/TOKENS BY MONTH.*JAN +.*DEC +/s);
       expect(expanded).toMatch(/ACTIVE DAYS BY AGENT\s+claude +█+ +65/);
-      for (const [name] of json.ranking)
-        expect(expanded).toMatch(new RegExp("\\n +" + name + " +[█▏▎▍▌▋▊▉]"));
+      expect(rankingRows(expanded)).toEqual(json.ranking);
       for (const name of json.highlights) expect(expanded).toContain(name);
     },
     30000,
@@ -366,17 +434,7 @@ export function analyticsCases(bin: string, cwd: string, path: string) {
         { type: "user", timestamp, message: { role: "user", content: "PRIVATE-PROMPT-731" } },
         { ...claude(timestamp, 60, 35), cwd: "/PRIVATE-PATH-731", costUSD: 8743.21 },
       );
-      write(
-        join(env.PI_AGENT_DIR, "sessions/project/test.jsonl"),
-        { type: "session", version: 3, id: "test", timestamp, cwd: "/example" },
-        {
-          type: "message",
-          id: "1",
-          parentId: null,
-          timestamp,
-          message: { role: "assistant", model, usage: { input: 10, output: 0 } },
-        },
-      );
+      writePi(env.PI_AGENT_DIR, timestamp);
       write(join(env.GEMINI_DATA_DIR, "tmp/project/chats/session-2024-12-02T12-00-aaaa1111.json"), {
         sessionId: "session",
         messages: [
@@ -479,9 +537,13 @@ export function analyticsCases(bin: string, cwd: string, path: string) {
       has("YOUR COMPANIONS", /THROUGH FEB .*codex +█+·+ +2.*0 days with more than one agent/s);
       has(
         "YOUR COMPANIONS",
-        /THROUGH DEC 31.*claude +█+ +4.*codex +█+·+ +2.*amp +█+·+ +1.*gemini +█+·+ +1.*1 day with more than one agent.*claude on 4 of 6 active days/s,
+        /THROUGH DEC 31.*claude +█+ +4.*codex +█+·+ +2.*amp +█+·+ +1.*gemini +█+·+ +1.*pi +█+·+ +1.*1 day with more than one agent.*claude on 4 of 6 active days/s,
       );
-      expect(scene("YOUR COMPANIONS").join("")).not.toMatch(/\bpi +█/);
+      expect(
+        scene("YOUR COMPANIONS")
+          .filter((frame) => frame.includes("THROUGH FEB"))
+          .join(""),
+      ).not.toMatch(/\bpi +█/);
       has(
         "YOUR PERSONALITY",
         /T H E   A G E N T   W H I S P E R E R.*5 distinct agents across 6 active days/s,
